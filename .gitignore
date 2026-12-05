@@ -8,3 +8,5 @@ coverage/
 .env.*
 !.env.example
 public/stats-config.json
+dist-itch/
+point-catcher-itch.zip

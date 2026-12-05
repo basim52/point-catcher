@@ -4,8 +4,13 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+// itch.io build: VITE_TARGET=itch → relative asset paths so the zip works from any subpath.
+// Normal builds keep the default base '/', so Vercel is unchanged.
+const isItch = process.env.VITE_TARGET === 'itch';
+
 export default defineConfig(() => {
   return {
+    base: isItch ? './' : '/',
     plugins: [
       react(),
       tailwindcss(),

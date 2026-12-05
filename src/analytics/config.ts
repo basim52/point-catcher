@@ -14,6 +14,8 @@ export const analyticsFirestoreDatabaseId = '(default)';
 /** Where env-less hosts (AI Studio preview, localhost) fetch the public web config. */
 const RUNTIME_CONFIG_URL = 'https://point-catcher.vercel.app/stats-config.json';
 
+import { IS_ITCH } from '../itch';
+
 export type AnalyticsWebConfig = {
   apiKey?: string;
   authDomain?: string;
@@ -33,8 +35,9 @@ const envConfig: AnalyticsWebConfig = {
 };
 
 // Live bindings: updated once the runtime config (below) has loaded.
-export let firebaseWebConfig: AnalyticsWebConfig = isComplete(envConfig) ? envConfig : {};
-export let isAnalyticsConfigured: boolean = isComplete(envConfig);
+// itch.io build: analytics is fully off (no config, no network).
+export let firebaseWebConfig: AnalyticsWebConfig = !IS_ITCH && isComplete(envConfig) ? envConfig : {};
+export let isAnalyticsConfigured: boolean = !IS_ITCH && isComplete(envConfig);
 
 /**
  * 2) Hosts without env vars (AI Studio preview, any other host) load the same public
@@ -65,7 +68,7 @@ async function loadRuntimeConfig(): Promise<void> {
 
 /** Resolves once the config is known (immediately when baked in at build time). */
 export const analyticsReady: Promise<void> =
-  isAnalyticsConfigured || typeof window === 'undefined' ? Promise.resolve() : loadRuntimeConfig();
+  IS_ITCH || isAnalyticsConfigured || typeof window === 'undefined' ? Promise.resolve() : loadRuntimeConfig();
 
 /**
  * Writes (visits / play sessions) are only sent from real player hosts. Development
@@ -73,7 +76,7 @@ export const analyticsReady: Promise<void> =
  * pollute the real numbers.
  */
 export function canSendAnalytics(): boolean {
-  if (!isAnalyticsConfigured || typeof window === 'undefined') return false;
+  if (IS_ITCH || !isAnalyticsConfigured || typeof window === 'undefined') return false;
   const h = window.location.hostname;
   if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h.endsWith('.run.app')) return false;
   return true;

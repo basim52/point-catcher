@@ -4,11 +4,14 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 // The flag only controls whether the 📊 button is shown on this device;
 // the data itself is protected by Firebase Auth + Firestore rules.
 
+import { IS_ITCH } from '../itch';
+
 const FLAG_KEY = 'pc_stats_admin_v1';
 const FLAG_EVENT = 'pc-stats-admin-flag';
 const OPEN_EVENT = 'pc-stats-open';
 
 function readFlag(): boolean {
+  if (IS_ITCH) return false;
   try {
     return window.localStorage.getItem(FLAG_KEY) === '1';
   } catch {
@@ -55,6 +58,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function openStatsOverlay(): void {
+  if (IS_ITCH) return; // private admin dashboard needs Google sign-in; not available on itch.io
   swallowUntil = performance.now() + 900;
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
