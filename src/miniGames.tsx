@@ -1,3 +1,4 @@
+import { HUB_GAME_COUNT, ITCH_HIDE_MARIO } from './itch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGamePlayTracking } from './analytics/tracker';
 import { miniGameId } from './analytics/games';
@@ -2810,7 +2811,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
           {/* Available Games Count + Music Toggle */}
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="text-xs sm:text-sm font-semibold text-sky-300 whitespace-nowrap">
-              {ht.gamesCount(16)}
+              {ht.gamesCount(HUB_GAME_COUNT)}
             </div>
             <MusicToggleButton
               enabled={musicEnabled}
@@ -2830,6 +2831,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {/* Featured Card: Mario Party Online (25 Mini-Games + Real Multiplayer) */}
+            {!ITCH_HIDE_MARIO && (
             <div className="col-span-2 lg:col-span-3 group rounded-xl sm:rounded-2xl border-2 border-amber-300/70 bg-gradient-to-br from-[#122652] via-[#0d1c3d] to-[#132245] hover:border-amber-200 transition-colors overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
               <div className="md:col-span-5 aspect-[2/1] md:aspect-auto w-full border-b md:border-b-0 md:border-e border-white/10 overflow-hidden bg-[#1d4ed8]">
                 <MarioPartyPreviewArt />
@@ -2875,6 +2877,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Game Card 1: Arrow Escape */}
             <div className="group rounded-xl sm:rounded-2xl border border-amber-400/30 bg-[#0d182d] hover:border-amber-300/60 transition-colors overflow-hidden shadow-xl flex flex-col">

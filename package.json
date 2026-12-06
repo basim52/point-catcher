@@ -8,6 +8,7 @@
     "prebuild": "node stats-kit/prebuild.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "build:itch": "node stats-kit/prebuild.mjs && VITE_TARGET=itch vite build --outDir dist-itch && node scripts/itch-shell.mjs && node scripts/itch-zip.mjs",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },

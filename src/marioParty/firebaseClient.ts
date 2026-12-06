@@ -24,6 +24,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { IS_ITCH } from '../itch';
 import {
   MARIO_MINI_GAMES,
   type MarioMiniGameId,
@@ -101,7 +102,7 @@ export function handleFirestoreError(
 let connectionChecked = false;
 
 export async function testConnection(): Promise<void> {
-  if (connectionChecked) return;
+  if (connectionChecked || IS_ITCH) return; // itch.io build: no Firebase traffic
   connectionChecked = true;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));

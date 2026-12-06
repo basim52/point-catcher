@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { IS_ITCH } from '../itch';
 import { marioPartyMiniGameId } from '../analytics/games';
 import { useGamePlayTracking } from '../analytics/tracker';
 import { partyAudio } from './audio';
@@ -413,6 +414,11 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
 
   // Listen to Firebase Auth state
   useEffect(() => {
+    if (IS_ITCH) {
+      // itch.io build: no online sign-in; solo vs bot only.
+      setAuthReady(true);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFbUser(user);
       if (!user) {
@@ -2670,6 +2676,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
           </div>
         ) : !fbUser ? (
           <div className="flex flex-wrap items-center gap-3 pt-1">
+            {!IS_ITCH && (
             <button
               type="button"
               disabled={authBusy}
@@ -2684,6 +2691,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
                 ? 'تسجيل الدخول بحساب Google للعب أونلاين'
                 : 'Sign in with Google to Play Online'}
             </button>
+            )}
             <button
               type="button"
               onClick={openSoloPractice}

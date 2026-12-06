@@ -79,14 +79,14 @@ const env = {
 };
 const envOk = Boolean(env.apiKey && env.authDomain && env.appId && env.projectId === 'point-catcher-stats');
 const onVercel = Boolean(process.env.VERCEL);
-if (!envOk) {
+if (!envOk && process.env.VITE_TARGET !== 'itch') {
   const msg = 'VITE_FIREBASE_API_KEY / AUTH_DOMAIN / PROJECT_ID(=point-catcher-stats) / APP_ID are not all set for this build — stats would be off';
   if (onVercel) errors.push(msg);
   else warns.push(msg);
 }
 
 // Write the PUBLIC web config (not secret; it already ships in the bundle) for env-less hosts.
-if (envOk) {
+if (envOk && process.env.VITE_TARGET !== 'itch') {
   mkdirSync(join(root, 'public'), { recursive: true });
   writeFileSync(join(root, 'public/stats-config.json'), JSON.stringify(env) + '\n');
 }

@@ -1,3 +1,4 @@
+import { ITCH_HIDE_MARIO } from './itch';
 import React, { useMemo } from 'react';
 import { DEVIL_TRAP_TOTAL_LEVELS, readDevilTrapStats } from './devilTrap/DevilTrapGame';
 import { readMonsterArenaStats } from './monsterArena/types';
@@ -470,6 +471,7 @@ export const PlayerStatsPanel: React.FC<PlayerStatsPanelProps> = ({
             </div>
           </div>
 
+          {!ITCH_HIDE_MARIO && (
           <div className="rounded-lg bg-black/25 border border-amber-400/25 p-2.5">
             <div className="text-slate-300 flex items-center justify-between gap-1">
               <span>{isAr ? 'حفلة ماريو أونلاين' : 'Mario Party Online'}</span>
@@ -490,6 +492,7 @@ export const PlayerStatsPanel: React.FC<PlayerStatsPanelProps> = ({
               {miniStats.mario.bestScore > 0 ? ` · ${miniStats.mario.bestScore}` : ''}
             </div>
           </div>
+          )}
 
           <div className="rounded-lg bg-black/25 border border-yellow-400/20 p-2.5">
             <div className="text-slate-300 flex items-center justify-between gap-1">
