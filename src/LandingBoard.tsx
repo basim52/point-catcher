@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { AdminLongPressTitle, StatsAdminButton } from './stats/InGameStats';
-import { formatVisitLabel, useGameVisitCounts } from './analytics/visits';
+import {
+  formatMinutesLabel,
+  formatVisitLabel,
+  useGameVisitCounts,
+} from './analytics/visits';
 import { GameMode } from './fruitWorld';
 import heroArcadeImg from './assets/images/landing_hero_arcade_1795342078886.jpg';
 
@@ -35,6 +39,7 @@ export interface LandingBoardProps {
   onOpenSpaceShop: () => void;
   onOpenIndex: () => void;
   onOpenBag: () => void;
+  onOpenPublicStats: () => void;
   onReplayIntro: () => void;
   onToggleLang: () => void;
 }
@@ -46,6 +51,7 @@ const LANDING_COPY = {
     navGames: 'صالة الألعاب',
     navShop: 'المتجر',
     navIndex: 'الاندكس',
+    navPublicStats: 'الإحصائيات العامة',
     topCta: 'ابدأ اللعب',
     heroKicker: '5 عوالم · 235 مرحلة · 16 لعبة مصغرة',
     heroTitle: 'التقط النقاط النادرة، طوّر أدواتك، وتحدَّ صالة الألعاب',
@@ -108,6 +114,7 @@ const LANDING_COPY = {
     navGames: 'Games Hub',
     navShop: 'Shop',
     navIndex: 'Index',
+    navPublicStats: 'Public Stats',
     topCta: 'Start Playing',
     heroKicker: '5 Worlds · 235 Stages · 16 Mini-Games',
     heroTitle: 'Catch Rare Gems, Upgrade Your Gear, and Master the Arcade',
@@ -191,35 +198,51 @@ export const LandingBoard: React.FC<LandingBoardProps> = ({
   onOpenSpaceShop,
   onOpenIndex,
   onOpenBag,
+  onOpenPublicStats,
   onReplayIntro,
   onToggleLang,
 }) => {
   const t = LANDING_COPY[lang];
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const { counts: visitCounts, ready: visitCountsReady } = useGameVisitCounts();
+  const {
+    counts: visitCounts,
+    seconds: playSeconds,
+    ready: visitCountsReady,
+  } = useGameVisitCounts();
 
-  const renderWorldVisits = (gameId: string) => (
-    <span className="inline-flex items-center gap-1 font-num text-[11px] font-semibold text-slate-300 whitespace-nowrap">
-      <svg
-        viewBox="0 0 24 24"
-        className="w-3.5 h-3.5 text-slate-400 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
-      <span>
-        {visitCountsReady || (visitCounts[gameId] ?? 0) > 0
-          ? formatVisitLabel(visitCounts[gameId] ?? 0, lang)
-          : '…'}
+  const renderWorldVisits = (gameId: string) => {
+    const visits = visitCounts[gameId] ?? 0;
+    const secs = playSeconds[gameId] ?? 0;
+    const ready = visitCountsReady || visits > 0 || secs > 0;
+    return (
+      <span className="inline-flex items-center gap-1.5 font-num text-[11px] font-semibold text-slate-300 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1">
+          <svg
+            viewBox="0 0 24 24"
+            className="w-3.5 h-3.5 text-slate-400 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>{ready ? formatVisitLabel(visits, lang) : '…'}</span>
+        </span>
+        {ready && (
+          <span className="inline-flex items-center gap-0.5 text-cyan-300/95">
+            <span aria-hidden="true" className="text-slate-500">
+              ·
+            </span>
+            <span>{formatMinutesLabel(secs, lang)}</span>
+          </span>
+        )}
       </span>
-    </span>
-  );
+    );
+  };
 
   const totalCleared =
     completedNormalCount +
@@ -276,10 +299,27 @@ export const LandingBoard: React.FC<LandingBoardProps> = ({
             >
               {t.navIndex}
             </button>
+            <button
+              type="button"
+              onClick={onOpenPublicStats}
+              className="hover:text-cyan-300 text-cyan-200 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              📊 {t.navPublicStats}
+            </button>
           </nav>
 
           {/* Zone 3: Single Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenPublicStats}
+              aria-label={t.navPublicStats}
+              title={t.navPublicStats}
+              className="inline-flex md:hidden h-9 items-center justify-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-2.5 text-xs font-bold text-cyan-100 transition-colors hover:bg-cyan-500/25 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span aria-hidden>📊</span>
+              <span>{t.navPublicStats}</span>
+            </button>
             <StatsAdminButton />
             <button
               type="button"

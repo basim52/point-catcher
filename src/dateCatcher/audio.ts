@@ -1,13 +1,16 @@
 // Procedural Web Audio API sound effects & light warm oasis background music for Date Catcher 3D
 
+import { isAppHidden, registerManagedAudioContext } from '../gameMusic';
+
 export class DateCatcherAudio {
   private ctx: AudioContext | null = null;
+  private musicGain: GainNode | null = null;
   private bgTimer: number | null = null;
   private bgStep = 0;
   public enabled = true;
 
   private ensure(): AudioContext | null {
-    if (!this.enabled || typeof window === 'undefined') return null;
+    if (!this.enabled || typeof window === 'undefined' || isAppHidden()) return null;
     if (!this.ctx) {
       const AC =
         window.AudioContext ||
@@ -15,9 +18,13 @@ export class DateCatcherAudio {
           .webkitAudioContext;
       if (AC) {
         this.ctx = new AC();
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.setValueAtTime(1, this.ctx.currentTime);
+        this.musicGain.connect(this.ctx.destination);
+        registerManagedAudioContext(this.ctx);
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && !isAppHidden() && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -150,10 +157,14 @@ export class DateCatcherAudio {
   }
 
   public startMusic(): void {
-    if (!this.enabled) return;
+    if (!this.enabled || isAppHidden()) return;
     if (this.bgTimer !== null) return;
     const ctx = this.ensure();
     if (!ctx) return;
+    if (this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
 
     // Gentle sunset oasis melody (D major / warm pentatonic plucked oud feel)
     const melody = [
@@ -171,7 +182,8 @@ export class DateCatcherAudio {
 
     this.bgStep = 0;
     this.bgTimer = window.setInterval(() => {
-      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this.enabled || !this.ctx || isAppHidden() || this.ctx.state !== 'running') return;
+      const musicOut = this.musicGain ?? this.ctx.destination;
       const now = this.ctx.currentTime;
       const idx = this.bgStep % melody.length;
       const mFreq = melody[idx];
@@ -185,7 +197,7 @@ export class DateCatcherAudio {
         gain.gain.setValueAtTime(0.032, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(musicOut);
         osc.start(now);
         osc.stop(now + 0.25);
       }
@@ -198,7 +210,7 @@ export class DateCatcherAudio {
         gain.gain.setValueAtTime(0.036, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(musicOut);
         osc.start(now);
         osc.stop(now + 0.44);
       }
@@ -211,6 +223,15 @@ export class DateCatcherAudio {
     if (this.bgTimer !== null) {
       window.clearInterval(this.bgTimer);
       this.bgTimer = null;
+    }
+    if (this.ctx && this.musicGain) {
+      try {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(0, now);
+      } catch {
+        // ignore
+      }
     }
   }
 

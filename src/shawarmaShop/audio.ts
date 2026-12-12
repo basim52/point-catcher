@@ -1,21 +1,30 @@
 // Procedural Web Audio API SFX & warm street-food restaurant groove for Shawarma King 3D
 
+import { isAppHidden, registerManagedAudioContext } from '../gameMusic';
+
 export class ShawarmaAudio {
   private ctx: AudioContext | null = null;
+  private musicGain: GainNode | null = null;
   private bgTimer: number | null = null;
   private step = 0;
   public enabled = true;
 
   private ensure(): AudioContext | null {
-    if (!this.enabled || typeof window === 'undefined') return null;
+    if (!this.enabled || typeof window === 'undefined' || isAppHidden()) return null;
     if (!this.ctx) {
       const AC =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext;
-      if (AC) this.ctx = new AC();
+      if (AC) {
+        this.ctx = new AC();
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.setValueAtTime(1, this.ctx.currentTime);
+        this.musicGain.connect(this.ctx.destination);
+        registerManagedAudioContext(this.ctx);
+      }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && !isAppHidden() && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -208,9 +217,13 @@ export class ShawarmaAudio {
   }
 
   public startMusic(): void {
-    if (!this.enabled || this.bgTimer !== null) return;
+    if (!this.enabled || isAppHidden() || this.bgTimer !== null) return;
     const ctx = this.ensure();
     if (!ctx) return;
+    if (this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
 
     const melody = [
       293.66, 0, 349.23, 392.0, 440.0, 0, 392.0, 349.23,
@@ -227,7 +240,8 @@ export class ShawarmaAudio {
 
     this.step = 0;
     this.bgTimer = window.setInterval(() => {
-      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this.enabled || !this.ctx || isAppHidden() || this.ctx.state !== 'running') return;
+      const musicOut = this.musicGain ?? this.ctx.destination;
       const now = this.ctx.currentTime;
       const idx = this.step % melody.length;
 
@@ -240,7 +254,7 @@ export class ShawarmaAudio {
         gain.gain.setValueAtTime(0.028, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(musicOut);
         osc.start(now);
         osc.stop(now + 0.2);
       }
@@ -254,7 +268,7 @@ export class ShawarmaAudio {
         gain.gain.setValueAtTime(0.032, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(musicOut);
         osc.start(now);
         osc.stop(now + 0.35);
       }
@@ -267,6 +281,15 @@ export class ShawarmaAudio {
     if (this.bgTimer !== null) {
       window.clearInterval(this.bgTimer);
       this.bgTimer = null;
+    }
+    if (this.ctx && this.musicGain) {
+      try {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(0, now);
+      } catch {
+        // ignore
+      }
     }
   }
 

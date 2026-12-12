@@ -82,13 +82,14 @@ export function summarize(
 }
 
 /**
- * Raise all-time visit totals to at least the durable game_stats counters and
- * ensure every cataloged game in `names` is represented. Never lowers a row.
+ * Raise all-time visit & play-seconds totals to at least the durable game_stats
+ * counters and ensure every cataloged game in `names` is represented. Never lowers a row.
  */
 export function applyAllTimeVisitFloor(
   summary: StatsSummary,
   floors: Record<string, number>,
-  names: Record<string, string> = {}
+  names: Record<string, string> = {},
+  secondsFloors: Record<string, number> = {}
 ): StatsSummary {
   const byId = new Map(summary.rows.map((r) => [r.gameId, { ...r }]));
   for (const [id, label] of Object.entries(names)) {
@@ -123,12 +124,31 @@ export function applyAllTimeVisitFloor(
     }
     byId.set(id, row);
   }
+  for (const [id, raw] of Object.entries(secondsFloors)) {
+    const secFloor = Math.max(0, Math.floor(Number(raw) || 0));
+    if (secFloor <= 0) continue;
+    const row = byId.get(id) ?? {
+      gameId: id,
+      gameName: names[id] ?? id,
+      visits: 0,
+      totalSeconds: 0,
+      totalMinutes: 0,
+      avgMinutesPerVisit: 0,
+    };
+    if (secFloor > row.totalSeconds) {
+      row.totalSeconds = secFloor;
+      row.totalMinutes = round1(secFloor / 60);
+      row.avgMinutesPerVisit = row.visits > 0 ? round1(secFloor / 60 / row.visits) : 0;
+    }
+    byId.set(id, row);
+  }
   const rows = [...byId.values()].sort(
     (a, b) => b.totalSeconds - a.totalSeconds || b.visits - a.visits
   );
+  const totalSeconds = rows.reduce((n, r) => n + r.totalSeconds, 0);
   return {
     totalVisits: rows.reduce((n, r) => n + r.visits, 0),
-    totalMinutes: summary.totalMinutes,
+    totalMinutes: round1(totalSeconds / 60),
     rows,
     topGame: rows.length > 0 && (rows[0].totalSeconds > 0 || rows[0].visits > 0) ? rows[0] : null,
   };

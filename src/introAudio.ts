@@ -2,6 +2,8 @@
 // 1) Built-in signature cinematic Web Audio fanfare for Point Catcher
 // 2) Optional user-uploaded custom intro audio file persisted in IndexedDB
 
+import { isAppHidden, registerManagedAudioContext } from './gameMusic';
+
 const DB_NAME = 'point_catcher_custom_audio_db';
 const STORE_NAME = 'tracks';
 const TRACK_KEY = 'intro_custom_music';
@@ -110,7 +112,7 @@ export function playSignatureIntroFanfare(): {
   started: boolean;
   stop: () => void;
 } {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || isAppHidden()) {
     return { started: false, stop: () => {} };
   }
 
@@ -123,6 +125,7 @@ export function playSignatureIntroFanfare(): {
   }
 
   const ctx = new AC();
+  registerManagedAudioContext(ctx);
   let stopped = false;
 
   const stop = () => {

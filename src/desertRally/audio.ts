@@ -1,21 +1,30 @@
 // Procedural Web Audio API sound effects & energetic desert rally synth loop
 
+import { isAppHidden, registerManagedAudioContext } from '../gameMusic';
+
 export class DesertRallyAudio {
   private ctx: AudioContext | null = null;
+  private musicGain: GainNode | null = null;
   private bgTimer: number | null = null;
   private step = 0;
   public enabled = true;
 
   private ensure(): AudioContext | null {
-    if (!this.enabled || typeof window === 'undefined') return null;
+    if (!this.enabled || typeof window === 'undefined' || isAppHidden()) return null;
     if (!this.ctx) {
       const AC =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext;
-      if (AC) this.ctx = new AC();
+      if (AC) {
+        this.ctx = new AC();
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.setValueAtTime(1, this.ctx.currentTime);
+        this.musicGain.connect(this.ctx.destination);
+        registerManagedAudioContext(this.ctx);
+      }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && !isAppHidden() && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -177,9 +186,13 @@ export class DesertRallyAudio {
   }
 
   public startMusic(): void {
-    if (!this.enabled || this.bgTimer !== null) return;
+    if (!this.enabled || isAppHidden() || this.bgTimer !== null) return;
     const ctx = this.ensure();
     if (!ctx) return;
+    if (this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
 
     // Driving warm synthwave-desert bass + lead riff
     const bassLine = [
@@ -193,7 +206,8 @@ export class DesertRallyAudio {
 
     this.step = 0;
     this.bgTimer = window.setInterval(() => {
-      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this.enabled || !this.ctx || isAppHidden() || this.ctx.state !== 'running') return;
+      const musicOut = this.musicGain ?? this.ctx.destination;
       const now = this.ctx.currentTime;
       const idx = this.step % bassLine.length;
 
@@ -208,7 +222,7 @@ export class DesertRallyAudio {
       bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       bOsc.connect(bFilt);
       bFilt.connect(bGain);
-      bGain.connect(this.ctx.destination);
+      bGain.connect(musicOut);
       bOsc.start(now);
       bOsc.stop(now + 0.17);
 
@@ -221,7 +235,7 @@ export class DesertRallyAudio {
         lGain.gain.setValueAtTime(0.026, now);
         lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         lOsc.connect(lGain);
-        lGain.connect(this.ctx.destination);
+        lGain.connect(musicOut);
         lOsc.start(now);
         lOsc.stop(now + 0.16);
       }
@@ -234,6 +248,15 @@ export class DesertRallyAudio {
     if (this.bgTimer !== null) {
       window.clearInterval(this.bgTimer);
       this.bgTimer = null;
+    }
+    if (this.ctx && this.musicGain) {
+      try {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(0, now);
+      } catch {
+        // ignore
+      }
     }
   }
 

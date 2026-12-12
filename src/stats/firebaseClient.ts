@@ -26,6 +26,7 @@ import {
   firebaseWebConfig,
   GAME_STATS_COLLECTION,
   SESSIONS_COLLECTION,
+  STATS_ADMIN_EMAILS,
 } from '../analytics/config';
 import { TRACKED_GAMES } from '../analytics/games';
 import { markStatsRedirectPending } from './adminAccess';
@@ -144,36 +145,83 @@ export async function fetchGameStats(): Promise<Record<string, number>> {
 }
 
 /**
- * Admin-only: sync historical all-time visit totals from analytics_sessions
- * into public game_stats/{gameId} whenever analytics_sessions has a higher count.
+ * If an authorized stats admin is already signed in on this device, read all
+ * historical sessions via the authenticated SDK (used as a fallback if public
+ * read on analytics_sessions has not been deployed yet).
+ */
+export async function fetchSessionsIfAdminSignedIn(): Promise<SessionRecord[] | null> {
+  try {
+    const auth = getAuth(getApp());
+    await auth.authStateReady();
+    const u = auth.currentUser;
+    if (!u || !u.emailVerified || !u.email) return null;
+    if (!STATS_ADMIN_EMAILS.includes(u.email.toLowerCase())) return null;
+    const records = await fetchSessions(null);
+    void syncPublicVisitCounts(records);
+    return records;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Admin-only: sync historical all-time visit & play-seconds totals from
+ * analytics_sessions into public game_stats/{gameId} whenever analytics_sessions
+ * has a higher count. Never lowers a stored total.
  */
 export async function syncPublicVisitCounts(records: SessionRecord[]): Promise<void> {
   const db = getStatsDb();
-  const totals = new Map<string, number>();
+  const visitTotals = new Map<string, number>();
+  const secondTotals = new Map<string, number>();
   for (const r of records) {
-    if (!r.visit || !(r.gameId in TRACKED_GAMES)) continue;
-    totals.set(r.gameId, (totals.get(r.gameId) ?? 0) + 1);
+    if (!(r.gameId in TRACKED_GAMES)) continue;
+    if (r.visit) {
+      visitTotals.set(r.gameId, (visitTotals.get(r.gameId) ?? 0) + 1);
+    }
+    const secs = Math.max(0, Math.floor(Number(r.durationSeconds) || 0));
+    if (secs > 0) {
+      secondTotals.set(r.gameId, (secondTotals.get(r.gameId) ?? 0) + secs);
+    }
   }
-  if (totals.size === 0) return;
+  if (visitTotals.size === 0 && secondTotals.size === 0) return;
 
-  const existing = new Map<string, number>();
+  const existingVisits = new Map<string, number>();
+  const existingSeconds = new Map<string, number>();
   try {
     const snap = await getDocs(collection(db, GAME_STATS_COLLECTION));
     for (const d of snap.docs) {
-      const val = Number(d.data().visits ?? 0);
-      if (Number.isFinite(val) && val >= 0) existing.set(d.id, Math.floor(val));
+      const data = d.data();
+      const v = Number(data.visits ?? 0);
+      if (Number.isFinite(v) && v >= 0) existingVisits.set(d.id, Math.floor(v));
+      const s = Number(data.totalSeconds ?? 0);
+      if (Number.isFinite(s) && s >= 0) existingSeconds.set(d.id, Math.floor(s));
     }
   } catch {
     return;
   }
 
+  const allGameIds = new Set([...visitTotals.keys(), ...secondTotals.keys()]);
   const writes: Promise<void>[] = [];
-  for (const [gameId, count] of totals.entries()) {
-    const current = existing.get(gameId) ?? 0;
-    // Never lower a stored total; only fill in if sessions show a higher all-time count.
-    if (count > current) {
+  for (const gameId of allGameIds) {
+    const curVisits = existingVisits.get(gameId) ?? 0;
+    const nextVisits = Math.max(curVisits, visitTotals.get(gameId) ?? 0);
+    const curSeconds = existingSeconds.get(gameId) ?? 0;
+    const nextSeconds = Math.max(curSeconds, secondTotals.get(gameId) ?? 0);
+
+    if (nextVisits > curVisits) {
       writes.push(
-        setDoc(doc(db, GAME_STATS_COLLECTION, gameId), { visits: count }).catch(() => undefined)
+        setDoc(doc(db, GAME_STATS_COLLECTION, gameId), { visits: nextVisits }, { merge: true }).catch(
+          () => undefined
+        )
+      );
+    }
+    if (nextSeconds > curSeconds) {
+      writes.push(
+        setDoc(
+          doc(db, GAME_STATS_COLLECTION, gameId),
+          { visits: nextVisits, totalSeconds: nextSeconds },
+          { merge: true }
+        ).catch(() => undefined)
       );
     }
   }

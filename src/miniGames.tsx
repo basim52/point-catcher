@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGamePlayTracking } from './analytics/tracker';
 import { miniGameId } from './analytics/games';
 import {
+  formatMinutesLabel,
   formatVisitLabel,
   refreshGameVisits,
   useGameVisitCounts,
@@ -141,6 +142,7 @@ export interface GamesModalProps {
   musicEnabled: boolean;
   initialGame?: MiniGameId | null;
   onToggleMusic: () => void;
+  onOpenPublicStats?: () => void;
   onClose: () => void;
 }
 
@@ -2508,6 +2510,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
   musicEnabled,
   initialGame = null,
   onToggleMusic,
+  onOpenPublicStats,
   onClose,
 }) => {
   const [activeGame, setActiveGame] = useState<MiniGameId | null>(initialGame);
@@ -2568,7 +2571,11 @@ export const GamesModal: React.FC<GamesModalProps> = ({
 
   // Private analytics: visit + active minutes for the open mini game.
   useGamePlayTracking(miniGameId(activeGame), activeGame !== null);
-  const { counts: visitCounts, ready: visitCountsReady } = useGameVisitCounts();
+  const {
+    counts: visitCounts,
+    seconds: playSeconds,
+    ready: visitCountsReady,
+  } = useGameVisitCounts();
 
   // Play soft arcade lounge music while browsing the Games Hub
   useGameMusic('hub', musicEnabled && activeGame === null);
@@ -2745,29 +2752,42 @@ export const GamesModal: React.FC<GamesModalProps> = ({
   const ht = HUB_COPY[lang];
   const bestFruitTier = FRUIT_TIERS[Math.min(fruitMergeStats.maxTier, FRUIT_TIERS.length - 1)];
 
-  const renderVisitsRow = (gameId: string) => (
-    <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-xs text-slate-400 mb-2 sm:mb-2.5">
-      <span className="inline-flex items-center gap-1 truncate">
-        <svg
-          viewBox="0 0 24 24"
-          className="w-3.5 h-3.5 text-sky-400/90 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-        <span>{lang === 'ar' ? 'الزيارات' : 'Visits'}</span>
-      </span>
-      <span className="font-num font-bold text-slate-200 whitespace-nowrap">
-        {visitCountsReady || (visitCounts[gameId] ?? 0) > 0 ? formatVisitLabel(visitCounts[gameId] ?? 0, lang) : '…'}
-      </span>
-    </div>
-  );
+  const renderVisitsRow = (gameId: string) => {
+    const visits = visitCounts[gameId] ?? 0;
+    const secs = playSeconds[gameId] ?? 0;
+    const ready = visitCountsReady || visits > 0 || secs > 0;
+    return (
+      <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-xs text-slate-400 mb-2 sm:mb-2.5">
+        <span className="inline-flex items-center gap-1 truncate">
+          <svg
+            viewBox="0 0 24 24"
+            className="w-3.5 h-3.5 text-sky-400/90 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>{lang === 'ar' ? 'الزيارات والوقت' : 'Visits & Time'}</span>
+        </span>
+        <span className="font-num font-bold text-slate-200 whitespace-nowrap">
+          {ready ? (
+            <>
+              <span>{formatVisitLabel(visits, lang)}</span>
+              <span className="text-slate-500 mx-1">·</span>
+              <span className="text-cyan-300">{formatMinutesLabel(secs, lang)}</span>
+            </>
+          ) : (
+            '…'
+          )}
+        </span>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -2807,8 +2827,20 @@ export const GamesModal: React.FC<GamesModalProps> = ({
             </h1>
           </div>
 
-          {/* Available Games Count + Music Toggle */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Available Games Count + Public Stats + Music Toggle */}
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenPublicStats && (
+              <button
+                type="button"
+                onClick={onOpenPublicStats}
+                className="h-9 px-2.5 sm:px-3 inline-flex items-center justify-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span aria-hidden>📊</span>
+                <span className="hidden sm:inline">
+                  {lang === 'ar' ? 'الإحصائيات العامة' : 'Public Stats'}
+                </span>
+              </button>
+            )}
             <div className="text-xs sm:text-sm font-semibold text-sky-300 whitespace-nowrap">
               {ht.gamesCount(16)}
             </div>
@@ -2859,9 +2891,21 @@ export const GamesModal: React.FC<GamesModalProps> = ({
                         </span>
                       )}
                       <span className="text-amber-300">
-                        {visitCountsReady || (visitCounts['mini-mario-party'] ?? 0) > 0
-                          ? formatVisitLabel(visitCounts['mini-mario-party'] ?? 0, lang)
-                          : '…'}
+                        {visitCountsReady ||
+                        (visitCounts['mini-mario-party'] ?? 0) > 0 ||
+                        (playSeconds['mini-mario-party'] ?? 0) > 0 ? (
+                          <>
+                            <span>
+                              {formatVisitLabel(visitCounts['mini-mario-party'] ?? 0, lang)}
+                            </span>
+                            <span className="text-slate-400 mx-1">·</span>
+                            <span className="text-cyan-300">
+                              {formatMinutesLabel(playSeconds['mini-mario-party'] ?? 0, lang)}
+                            </span>
+                          </>
+                        ) : (
+                          '…'
+                        )}
                       </span>
                     </div>
                   </div>

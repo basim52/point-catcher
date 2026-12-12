@@ -148,9 +148,24 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
       }
     })();
 
+    const onVisibilityOrLeave = () => {
+      if (document.hidden) {
+        stopAllIntroAudio();
+      }
+    };
+    const onPageLeave = () => {
+      stopAllIntroAudio();
+    };
+    document.addEventListener('visibilitychange', onVisibilityOrLeave);
+    window.addEventListener('pagehide', onPageLeave);
+    window.addEventListener('beforeunload', onPageLeave);
+
     return () => {
       cancelled = true;
       window.clearTimeout(enterTimer);
+      document.removeEventListener('visibilitychange', onVisibilityOrLeave);
+      window.removeEventListener('pagehide', onPageLeave);
+      window.removeEventListener('beforeunload', onPageLeave);
       stopAllIntroAudio();
       if (customBlobUrlRef.current) {
         URL.revokeObjectURL(customBlobUrlRef.current);

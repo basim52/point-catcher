@@ -1,5 +1,8 @@
+import { isAppHidden, registerManagedAudioContext } from '../gameMusic';
+
 export class PlantMergeAudio {
   private ctx: AudioContext | null = null;
+  private musicGain: GainNode | null = null;
   private enabled = true;
   private musicTimer: number | null = null;
   private musicStep = 0;
@@ -13,7 +16,7 @@ export class PlantMergeAudio {
   }
 
   private ensureContext(): AudioContext | null {
-    if (!this.enabled || typeof window === 'undefined') return null;
+    if (!this.enabled || typeof window === 'undefined' || isAppHidden()) return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -21,8 +24,12 @@ export class PlantMergeAudio {
           .webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.setValueAtTime(1, this.ctx.currentTime);
+      this.musicGain.connect(this.ctx.destination);
+      registerManagedAudioContext(this.ctx);
     }
-    if (this.ctx.state === 'suspended') {
+    if (!isAppHidden() && this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
     return this.ctx;
@@ -34,7 +41,8 @@ export class PlantMergeAudio {
     duration: number,
     type: OscillatorType,
     volume: number,
-    delay = 0
+    delay = 0,
+    isMusic = false
   ): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -54,7 +62,7 @@ export class PlantMergeAudio {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(isMusic && this.musicGain ? this.musicGain : ctx.destination);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -145,8 +153,13 @@ export class PlantMergeAudio {
   }
 
   public startMusic(): void {
-    if (!this.enabled || this.musicTimer !== null || typeof window === 'undefined') {
+    if (!this.enabled || isAppHidden() || this.musicTimer !== null || typeof window === 'undefined') {
       return;
+    }
+    const ctx = this.ensureContext();
+    if (ctx && this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(1, ctx.currentTime);
     }
     // Upbeat pastoral adventure marimba loop in G major
     const melody = [
@@ -155,12 +168,12 @@ export class PlantMergeAudio {
     ];
     const bass = [196, 0, 196, 0, 220, 0, 146.83, 0, 196, 0, 164.81, 0, 130.81, 0, 146.83, 0];
     this.musicTimer = window.setInterval(() => {
-      if (!this.enabled) return;
+      if (!this.enabled || isAppHidden()) return;
       const idx = this.musicStep % melody.length;
       const m = melody[idx];
       const b = bass[idx];
-      if (m > 0) this.playTone(m, m, 0.16, 'triangle', 0.028);
-      if (b > 0) this.playTone(b, b, 0.22, 'sine', 0.032);
+      if (m > 0) this.playTone(m, m, 0.16, 'triangle', 0.028, 0, true);
+      if (b > 0) this.playTone(b, b, 0.22, 'sine', 0.032, 0, true);
       this.musicStep++;
     }, 240);
   }
@@ -169,6 +182,15 @@ export class PlantMergeAudio {
     if (this.musicTimer !== null) {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
+    }
+    if (this.ctx && this.musicGain) {
+      try {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(0, now);
+      } catch {
+        // ignore
+      }
     }
   }
 

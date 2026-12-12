@@ -144,8 +144,10 @@ import { GamesModal, type MiniGameId } from './miniGames';
 import { LandingBoard } from './LandingBoard';
 import { useGamePlayTracking } from './analytics/tracker';
 import { StatsOverlayHost } from './stats/InGameStats';
+import { PublicStatsModal } from './stats/PublicStatsModal';
 import { worldGameId } from './analytics/games';
 import { IntroSplash } from './IntroSplash';
+import { isAppHidden, registerManagedAudioContext } from './gameMusic';
 import {
   PlayerStatsPanel,
   readPlayerLifetimeStats,
@@ -1289,6 +1291,7 @@ const COPY = {
 
 class ArcadeAudio {
   private ctx: AudioContext | null = null;
+  private musicGain: GainNode | null = null;
   private sfxEnabled = true;
   private musicEnabled = true;
   private musicTimer: number | null = null;
@@ -1322,8 +1325,12 @@ class ArcadeAudio {
           .webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.setValueAtTime(1, this.ctx.currentTime);
+      this.musicGain.connect(this.ctx.destination);
+      registerManagedAudioContext(this.ctx);
     }
-    if (this.ctx.state === 'suspended') {
+    if (!isAppHidden() && this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
     return this.ctx;
@@ -1347,6 +1354,7 @@ class ArcadeAudio {
   }
 
   private scheduleMusicStep(ctx: AudioContext, step: number, time: number): void {
+    const musicOut = this.musicGain ?? ctx.destination;
     const stepDur = 60 / this.musicBpm / 4; // 16th note duration
     const bar = Math.floor(step / 16) % 4;
     const beatStep = step % 16;
@@ -1370,7 +1378,7 @@ class ArcadeAudio {
       gain.gain.setValueAtTime(beatStep === 14 ? 0.09 : 0.14, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
       kick.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(musicOut);
       kick.start(time);
       kick.stop(time + 0.12);
     }
@@ -1390,7 +1398,7 @@ class ArcadeAudio {
 
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(musicOut);
       noise.start(time);
       noise.stop(time + (isSnare ? 0.09 : 0.035));
     }
@@ -1415,7 +1423,7 @@ class ArcadeAudio {
 
       bass.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(musicOut);
       bass.start(time);
       bass.stop(time + stepDur * 1.85);
     }
@@ -1433,7 +1441,7 @@ class ArcadeAudio {
       gain.gain.exponentialRampToValueAtTime(0.0008, time + stepDur * 1.5);
 
       lead.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(musicOut);
       lead.start(time);
       lead.stop(time + stepDur * 1.6);
     }
@@ -1441,17 +1449,21 @@ class ArcadeAudio {
 
   public startMusic(stage: number): void {
     this.setStageTempo(stage);
-    if (!this.musicEnabled) {
+    if (!this.musicEnabled || isAppHidden()) {
       this.stopMusic();
       return;
     }
     const ctx = this.getOrCreateContext();
     if (!ctx) return;
+    if (this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
     if (this.musicTimer !== null) return;
 
     this.nextNoteTime = ctx.currentTime + 0.04;
     this.musicTimer = window.setInterval(() => {
-      if (!this.musicEnabled || !this.ctx) {
+      if (!this.musicEnabled || !this.ctx || isAppHidden()) {
         this.stopMusic();
         return;
       }
@@ -1470,6 +1482,15 @@ class ArcadeAudio {
     if (this.musicTimer !== null) {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
+    }
+    if (this.ctx && this.musicGain) {
+      try {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(0, now);
+      } catch {
+        // ignore audio context cleanup errors
+      }
     }
   }
 
@@ -2351,6 +2372,7 @@ export default function App() {
   );
   const [sessionSeconds, setSessionSeconds] = useState<number>(0);
   const [gamesModalOpen, setGamesModalOpen] = useState<boolean>(false);
+  const [publicStatsOpen, setPublicStatsOpen] = useState<boolean>(false);
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [showLanding, setShowLanding] = useState<boolean>(true);
   const [initialMiniGame, setInitialMiniGame] = useState<MiniGameId | null>(null);
@@ -2668,6 +2690,9 @@ export default function App() {
     const shouldPlayMusic =
       status === 'PLAYING' &&
       musicEnabled &&
+      !showLanding &&
+      !showIntro &&
+      !publicStatsOpen &&
       !stagesModalOpen &&
       !indexModalOpen &&
       !shopModalOpen &&
@@ -2683,6 +2708,9 @@ export default function App() {
   }, [
     status,
     musicEnabled,
+    showLanding,
+    showIntro,
+    publicStatsOpen,
     stagesModalOpen,
     indexModalOpen,
     shopModalOpen,
@@ -4695,6 +4723,7 @@ export default function App() {
   }, []);
 
   const openLandingBoard = useCallback(() => {
+    audioRef.current.stopMusic();
     if (statusRef.current === 'PLAYING') {
       statusRef.current = 'PAUSED';
       setStatus('PAUSED');
@@ -4876,15 +4905,26 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden && statusRef.current === 'PLAYING') {
+    const stopOnLeave = () => {
+      audioRef.current.stopMusic();
+      if (statusRef.current === 'PLAYING') {
         statusRef.current = 'PAUSED';
         setStatus('PAUSED');
       }
     };
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopOnLeave();
+      }
+    };
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () =>
+    window.addEventListener('pagehide', stopOnLeave);
+    window.addEventListener('beforeunload', stopOnLeave);
+    return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', stopOnLeave);
+      window.removeEventListener('beforeunload', stopOnLeave);
+    };
   }, []);
 
   useEffect(() => {
@@ -14805,6 +14845,7 @@ export default function App() {
             setShowLanding(false);
             openBagModal();
           }}
+          onOpenPublicStats={() => setPublicStatsOpen(true)}
           onReplayIntro={() => setShowIntro(true)}
           onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
         />
@@ -14824,11 +14865,17 @@ export default function App() {
         <GamesModal
           lang={lang}
           sfxEnabled={sfxEnabled}
-          musicEnabled={musicEnabled}
+          musicEnabled={musicEnabled && !publicStatsOpen && !showIntro}
           initialGame={initialMiniGame}
           onToggleMusic={() => setMusicEnabled((prev) => !prev)}
+          onOpenPublicStats={() => setPublicStatsOpen(true)}
           onClose={closeGamesModal}
         />
+      )}
+
+      {/* Public Statistics Dashboard (open to all players, same layout & historical data as Admin Stats) */}
+      {publicStatsOpen && (
+        <PublicStatsModal onClose={() => setPublicStatsOpen(false)} />
       )}
     </div>
   );

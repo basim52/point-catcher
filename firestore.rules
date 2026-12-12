@@ -258,9 +258,9 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
-    // --- Existing Collections (Preserved) ---
+    // --- Existing Collections (Preserved + Public Read for Anonymous Stats) ---
     match /analytics_sessions/{sessionId} {
-      allow read: if isStatsAdmin();
+      allow read: if true;
       allow create: if isValidId(sessionId) && isValidSession(request.resource.data);
       allow update, delete: if false;
     }
@@ -268,19 +268,52 @@ service cloud.firestore {
     match /game_stats/{gameId} {
       allow read: if true;
       allow create: if isValidTrackedGameId(gameId)
-        && request.resource.data.keys().hasOnly(['visits'])
-        && request.resource.data.visits is int
+        && request.resource.data.keys().hasOnly(['visits', 'totalSeconds'])
         && (
-          request.resource.data.visits == 1
-          || (isStatsAdmin() && request.resource.data.visits >= 0)
+          !('visits' in request.resource.data)
+          || (
+            request.resource.data.visits is int
+            && (
+              request.resource.data.visits == 1
+              || (isStatsAdmin() && request.resource.data.visits >= 0)
+            )
+          )
+        )
+        && (
+          !('totalSeconds' in request.resource.data)
+          || (
+            request.resource.data.totalSeconds is int
+            && request.resource.data.totalSeconds >= 0
+            && (request.resource.data.totalSeconds <= 21600 || isStatsAdmin())
+          )
         );
       allow update: if isValidTrackedGameId(gameId)
-        && request.resource.data.keys().hasOnly(['visits'])
-        && request.resource.data.visits is int
-        && request.resource.data.visits >= 0
+        && request.resource.data.keys().hasOnly(['visits', 'totalSeconds'])
         && (
-          (resource.data.visits is int && request.resource.data.visits == resource.data.visits + 1)
-          || (isStatsAdmin() && resource.data.visits is int && request.resource.data.visits >= resource.data.visits)
+          !('visits' in request.resource.data)
+          || (
+            request.resource.data.visits is int
+            && request.resource.data.visits >= 0
+            && (
+              (!('visits' in resource.data) && request.resource.data.visits == 1)
+              || (resource.data.visits is int && request.resource.data.visits == resource.data.visits)
+              || (resource.data.visits is int && request.resource.data.visits == resource.data.visits + 1)
+              || (isStatsAdmin() && (!('visits' in resource.data) || (resource.data.visits is int && request.resource.data.visits >= resource.data.visits)))
+            )
+          )
+        )
+        && (
+          !('totalSeconds' in request.resource.data)
+          || (
+            request.resource.data.totalSeconds is int
+            && request.resource.data.totalSeconds >= 0
+            && (
+              (!('totalSeconds' in resource.data) && request.resource.data.totalSeconds <= 21600)
+              || (resource.data.totalSeconds is int && request.resource.data.totalSeconds == resource.data.totalSeconds)
+              || (resource.data.totalSeconds is int && request.resource.data.totalSeconds > resource.data.totalSeconds && request.resource.data.totalSeconds <= resource.data.totalSeconds + 21600)
+              || (isStatsAdmin() && (!('totalSeconds' in resource.data) || (resource.data.totalSeconds is int && request.resource.data.totalSeconds >= resource.data.totalSeconds)))
+            )
+          )
         );
       allow delete: if false;
     }

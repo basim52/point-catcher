@@ -258,8 +258,75 @@ const TRACK_SPECS: Record<GameMusicTrack, TrackSpec> = {
   },
 };
 
+const managedAudioContexts = new Set<AudioContext>();
+const suspendedByHide = new WeakSet<AudioContext>();
+let lifecycleListenersInstalled = false;
+
+export function isAppHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState !== 'visible';
+}
+
+function suspendAllManagedAudio(): void {
+  managedAudioContexts.forEach((ctx) => {
+    if (ctx.state === 'closed') {
+      managedAudioContexts.delete(ctx);
+      return;
+    }
+    if (ctx.state === 'running') {
+      suspendedByHide.add(ctx);
+      ctx.suspend().catch(() => {});
+    }
+  });
+}
+
+function resumeAllManagedAudio(): void {
+  if (isAppHidden()) return;
+  managedAudioContexts.forEach((ctx) => {
+    if (ctx.state === 'closed') {
+      managedAudioContexts.delete(ctx);
+      return;
+    }
+    if (suspendedByHide.has(ctx)) {
+      suspendedByHide.delete(ctx);
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    }
+  });
+}
+
+function installGlobalAudioLifecycle(): void {
+  if (lifecycleListenersInstalled || typeof window === 'undefined') return;
+  lifecycleListenersInstalled = true;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') {
+      suspendAllManagedAudio();
+    } else {
+      resumeAllManagedAudio();
+    }
+  });
+  window.addEventListener('pagehide', suspendAllManagedAudio);
+  window.addEventListener('beforeunload', suspendAllManagedAudio);
+  window.addEventListener('freeze', suspendAllManagedAudio);
+  window.addEventListener('pageshow', () => {
+    if (!isAppHidden()) resumeAllManagedAudio();
+  });
+}
+
+export function registerManagedAudioContext(ctx: AudioContext | null): void {
+  if (!ctx || ctx.state === 'closed') return;
+  installGlobalAudioLifecycle();
+  managedAudioContexts.add(ctx);
+  if (isAppHidden() && ctx.state === 'running') {
+    suspendedByHide.add(ctx);
+    ctx.suspend().catch(() => {});
+  }
+}
+
 class GameMusicEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private timerId: number | null = null;
   private activeTrack: GameMusicTrack | null = null;
@@ -274,9 +341,13 @@ class GameMusicEngine {
           .webkitAudioContext;
       if (AC) {
         this.ctx = new AC();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(1, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+        registerManagedAudioContext(this.ctx);
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && !isAppHidden() && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     if (this.ctx && !this.noiseBuf) {
@@ -292,6 +363,7 @@ class GameMusicEngine {
   }
 
   public unlock(): void {
+    if (isAppHidden()) return;
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -306,14 +378,20 @@ class GameMusicEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
+    if (this.masterGain) {
+      this.masterGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(1, ctx.currentTime);
+    }
+
     this.activeTrack = track;
     this.stepIdx = 0;
     const spec = TRACK_SPECS[track];
 
     const playStep = () => {
-      if (this.activeTrack !== track) return;
+      if (this.activeTrack !== track || isAppHidden()) return;
       const audioCtx = this.ensureContext();
       if (!audioCtx || audioCtx.state !== 'running') return;
+      const out = this.masterGain ?? audioCtx.destination;
 
       const now = audioCtx.currentTime;
       const stepSec = spec.stepMs / 1000;
@@ -340,7 +418,7 @@ class GameMusicEngine {
         );
         osc.connect(filter);
         filter.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(out);
         osc.start(now);
         osc.stop(now + stepSec + 0.02);
       }
@@ -359,7 +437,7 @@ class GameMusicEngine {
           now + Math.max(0.11, stepSec * 1.35)
         );
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(out);
         osc.start(now);
         osc.stop(now + stepSec * 1.45);
       }
@@ -381,7 +459,7 @@ class GameMusicEngine {
           );
           gain.gain.exponentialRampToValueAtTime(0.0005, now + padDur);
           osc.connect(gain);
-          gain.connect(audioCtx.destination);
+          gain.connect(out);
           osc.start(now);
           osc.stop(now + padDur + 0.04);
         }
@@ -399,7 +477,7 @@ class GameMusicEngine {
         gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.042);
         src.connect(hp);
         hp.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(out);
         src.start(now);
       }
 
@@ -416,6 +494,11 @@ class GameMusicEngine {
       this.timerId = null;
     }
     this.activeTrack = null;
+    if (this.ctx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(0.0001, now);
+    }
   }
 }
 

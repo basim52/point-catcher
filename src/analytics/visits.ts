@@ -16,6 +16,7 @@ import { TRACKED_GAMES, type TrackedGameId } from './games';
 //   offline or when Firebase env vars aren't configured.
 
 const LOCAL_VISITS_KEY = 'pc_game_visits_v1';
+const LOCAL_SECONDS_KEY = 'pc_game_seconds_v1';
 const REFRESH_TTL_MS = 30_000;
 
 export type VisitCountsMap = Readonly<Record<string, number>>;
@@ -23,17 +24,18 @@ export type VisitCountsMap = Readonly<Record<string, number>>;
 type Listener = () => void;
 
 const listeners = new Set<Listener>();
-let countsCache: Record<string, number> = readLocalVisits();
+let countsCache: Record<string, number> = readLocalMap(LOCAL_VISITS_KEY);
+let secondsCache: Record<string, number> = readLocalMap(LOCAL_SECONDS_KEY);
 // True once we have a local cache or a finished server fetch, so the UI
 // never flashes "0 زيارة" while the first request is still in flight.
 let countsReady = Object.keys(countsCache).length > 0;
 let lastFetchAt = 0;
 let inFlightFetch: Promise<void> | null = null;
 
-function readLocalVisits(): Record<string, number> {
+function readLocalMap(storageKey: string): Record<string, number> {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(LOCAL_VISITS_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object') return {};
@@ -49,12 +51,42 @@ function readLocalVisits(): Record<string, number> {
   }
 }
 
-function saveLocalVisits(map: Record<string, number>): void {
+function saveLocalMap(storageKey: string, map: Record<string, number>): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(LOCAL_VISITS_KEY, JSON.stringify(map));
+    window.localStorage.setItem(storageKey, JSON.stringify(map));
   } catch {
     // ignore storage errors
+  }
+}
+
+function saveLocalVisits(map: Record<string, number>): void {
+  saveLocalMap(LOCAL_VISITS_KEY, map);
+}
+
+function saveLocalSeconds(map: Record<string, number>): void {
+  saveLocalMap(LOCAL_SECONDS_KEY, map);
+}
+
+export function readLocalPlaySeconds(): Record<string, number> {
+  return { ...secondsCache };
+}
+
+export function mergeKnownPlaySeconds(map: Record<string, number>): void {
+  let changed = false;
+  const merged: Record<string, number> = { ...secondsCache };
+  for (const [id, secs] of Object.entries(map)) {
+    if (!(id in TRACKED_GAMES) || !Number.isFinite(secs) || secs <= 0) continue;
+    const safe = Math.floor(secs);
+    if (safe > (merged[id] ?? 0)) {
+      merged[id] = safe;
+      changed = true;
+    }
+  }
+  if (changed) {
+    secondsCache = merged;
+    saveLocalSeconds(secondsCache);
+    notify();
   }
 }
 
@@ -71,6 +103,10 @@ function subscribe(cb: Listener): () => void {
 
 function getSnapshot(): VisitCountsMap {
   return countsCache;
+}
+
+function getSecondsSnapshot(): VisitCountsMap {
+  return secondsCache;
 }
 
 function getReadySnapshot(): boolean {
@@ -149,6 +185,58 @@ export function recordGameVisit(gameId: TrackedGameId): void {
   }
 }
 
+function sendRemoteSecondsIncrement(gameId: TrackedGameId, deltaSeconds: number): void {
+  if (!canSendAnalytics()) return;
+  const safe = Math.min(21600, Math.max(0, Math.floor(deltaSeconds)));
+  if (safe < 1) return;
+  const projectId = firebaseWebConfig.projectId!;
+  const apiKey = firebaseWebConfig.apiKey!;
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `/databases/${encodeURIComponent(analyticsFirestoreDatabaseId)}/documents:commit?key=${encodeURIComponent(apiKey)}`;
+  const documentPath = `projects/${projectId}/databases/${analyticsFirestoreDatabaseId}/documents/${GAME_STATS_COLLECTION}/${gameId}`;
+  const body = JSON.stringify({
+    writes: [
+      {
+        transform: {
+          document: documentPath,
+          fieldTransforms: [
+            {
+              fieldPath: 'totalSeconds',
+              increment: { integerValue: String(safe) },
+            },
+          ],
+        },
+      },
+    ],
+  });
+  try {
+    void fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: true,
+      credentials: 'omit',
+    }).catch(() => undefined);
+  } catch {
+    // never let analytics break the game
+  }
+}
+
+/** Atomically add active play seconds to the public per-game aggregate counter. */
+export function recordGamePlaySeconds(gameId: TrackedGameId, deltaSeconds: number): void {
+  const safe = Math.floor(deltaSeconds);
+  if (safe < 1) return;
+  secondsCache = { ...secondsCache, [gameId]: (secondsCache[gameId] ?? 0) + safe };
+  saveLocalSeconds(secondsCache);
+  notify();
+  if (isAnalyticsConfigured) {
+    sendRemoteSecondsIncrement(gameId, safe);
+  } else {
+    void analyticsReady.then(() => sendRemoteSecondsIncrement(gameId, safe));
+  }
+}
+
 /** Fetch all public per-game visit counts from Firestore (throttled). */
 export function refreshGameVisits(force = false): Promise<void> {
   // Env-less hosts (AI Studio preview) load the public config first.
@@ -176,7 +264,10 @@ function fetchGameVisits(force: boolean): Promise<void> {
 
   type VisitDoc = {
     name?: string;
-    fields?: { visits?: { integerValue?: string; doubleValue?: number } };
+    fields?: {
+      visits?: { integerValue?: string; doubleValue?: number };
+      totalSeconds?: { integerValue?: string; doubleValue?: number };
+    };
   };
 
   const applyDocs = (docs: VisitDoc[]) => {
@@ -187,7 +278,9 @@ function fetchGameVisits(force: boolean): Promise<void> {
     }
 
     let changed = false;
+    let secChanged = false;
     const merged: Record<string, number> = { ...countsCache };
+    const mergedSec: Record<string, number> = { ...secondsCache };
     for (const doc of docs) {
       const id = doc.name?.split('/').pop();
       if (!id || !(id in TRACKED_GAMES)) continue;
@@ -206,10 +299,29 @@ function fetchGameVisits(force: boolean): Promise<void> {
           changed = true;
         }
       }
+      const secField = doc.fields?.totalSeconds;
+      const secVal =
+        secField?.integerValue !== undefined
+          ? Number(secField.integerValue)
+          : typeof secField?.doubleValue === 'number'
+          ? secField.doubleValue
+          : NaN;
+      if (Number.isFinite(secVal) && secVal >= 0) {
+        const remoteSec = Math.floor(secVal);
+        const bestSec = Math.max(remoteSec, mergedSec[id] ?? 0);
+        if (bestSec !== mergedSec[id]) {
+          mergedSec[id] = bestSec;
+          secChanged = true;
+        }
+      }
     }
     if (changed) {
       countsCache = merged;
       saveLocalVisits(countsCache);
+    }
+    if (secChanged) {
+      secondsCache = mergedSec;
+      saveLocalSeconds(secondsCache);
     }
     countsReady = true;
     notify();
@@ -252,14 +364,19 @@ function fetchGameVisits(force: boolean): Promise<void> {
   return inFlightFetch;
 }
 
-/** Subscribe to per-game visit counts and refresh from Firestore on mount. */
-export function useGameVisitCounts(): { counts: VisitCountsMap; ready: boolean } {
+/** Subscribe to per-game visit counts and play seconds and refresh from Firestore on mount. */
+export function useGameVisitCounts(): {
+  counts: VisitCountsMap;
+  seconds: VisitCountsMap;
+  ready: boolean;
+} {
   const counts = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const seconds = useSyncExternalStore(subscribe, getSecondsSnapshot, getSecondsSnapshot);
   const ready = useSyncExternalStore(subscribe, getReadySnapshot, getReadySnapshot);
   useEffect(() => {
     void refreshGameVisits();
   }, []);
-  return { counts, ready };
+  return { counts, seconds, ready };
 }
 
 /** Format a game's visit count cleanly for Arabic or English UI badges. */
@@ -271,4 +388,12 @@ export function formatVisitLabel(count: number, lang: 'ar' | 'en'): string {
     return `${num} زيارة`;
   }
   return safe === 1 ? `${num} visit` : `${num} visits`;
+}
+
+/** Format a game's play duration in minutes cleanly for Arabic or English badges. */
+export function formatMinutesLabel(totalSeconds: number, lang: 'ar' | 'en'): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.round((safe / 60) * 10) / 10;
+  const num = mins.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  return lang === 'ar' ? `${num} د` : `${num}m`;
 }

@@ -8,7 +8,7 @@ import {
   SESSIONS_COLLECTION,
 } from './config';
 import { gameNameFor, type TrackedGameId } from './games';
-import { recordGameVisit } from './visits';
+import { recordGamePlaySeconds, recordGameVisit } from './visits';
 
 // Anonymous play-time tracking. No player data is stored: only which game,
 // when, and how many seconds were actively played (visible tab only).
@@ -161,6 +161,9 @@ class PlaySession {
       Math.max(0, Math.round(this.activeMs / 1000))
     );
     const now = new Date();
+    if (durationSeconds >= 1) {
+      recordGamePlaySeconds(this.gameId, durationSeconds);
+    }
     sendSession({
       gameId: this.gameId,
       gameName: gameNameFor(this.gameId),
