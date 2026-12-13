@@ -1,13 +1,16 @@
+import './gamepix/boot';
 import { lazy, Suspense } from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { AuthGate } from './authGate/AuthGate';
+import { IS_GAMEPIX } from './gamepix/target';
+import { markLoaded, reportLoading } from './lib/gamepixSdk';
 
 // Private dashboard lives at /stats and is not linked from the game.
 // It is lazy-loaded so the game bundle never includes Firebase.
 const StatsPage = lazy(() => import('./stats/StatsPage'));
-const isStatsRoute = /^\/stats\/?$/.test(window.location.pathname);
+const isStatsRoute = !IS_GAMEPIX && /^\/stats\/?$/.test(window.location.pathname);
 
 createRoot(document.getElementById('root')!).render(
   isStatsRoute ? (
@@ -21,3 +24,11 @@ createRoot(document.getElementById('root')!).render(
     </AuthGate>
   )
 );
+
+// GamePix build: the app shell is mounted → tell the GamePix Player the game can be shown.
+if (IS_GAMEPIX) {
+  reportLoading(80);
+  requestAnimationFrame(() => {
+    void markLoaded();
+  });
+}

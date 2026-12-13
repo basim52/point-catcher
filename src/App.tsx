@@ -143,6 +143,19 @@ import {
 import { GamesModal, type MiniGameId } from './miniGames';
 import { LandingBoard } from './LandingBoard';
 import { useGamePlayTracking } from './analytics/tracker';
+import { IS_GAMEPIX } from './gamepix/target';
+import {
+  GAMEPIX_PAUSE_EVENT,
+  GAMEPIX_RESUME_EVENT,
+  gameStart as gamePixGameStart,
+  happyMoment as gamePixHappyMoment,
+  maybeShowInterstitial,
+  rewardedAdsAvailable,
+  sadMoment as gamePixSadMoment,
+  showRewardedAd,
+  updateLevel as gamePixUpdateLevel,
+  updateScore as gamePixUpdateScore,
+} from './lib/gamepixSdk';
 import { StatsOverlayHost } from './stats/InGameStats';
 import { PublicStatsModal } from './stats/PublicStatsModal';
 import { worldGameId } from './analytics/games';
@@ -1794,6 +1807,8 @@ function readStoredBoolean(key: string, fallback: boolean): boolean {
 function readStoredLang(): Lang {
   try {
     const raw = window.localStorage.getItem(LANG_STORAGE_KEY);
+    // GamePix build: international audience → English until the player picks Arabic.
+    if (IS_GAMEPIX && raw === null) return 'en';
     return raw === 'en' ? 'en' : 'ar';
   } catch {
     return 'ar';
@@ -3030,6 +3045,150 @@ export default function App() {
   const buyHeart = useCallback(() => {
     buyLifeForMode();
   }, [buyLifeForMode]);
+
+  // ── GamePix monetization (VITE_TARGET=gamepix only; inert in every other build) ──────────
+  // Rewarded ad: +1 life of the current world's life type (free, may exceed nothing: capped at max).
+  const grantRewardLife = useCallback((targetMode?: GameMode): boolean => {
+    const mode = targetMode ?? gameModeRef.current;
+    if (mode === 'gold') {
+      if (diamondsRef.current >= MAX_DIAMONDS) return false;
+      const next = Math.min(MAX_DIAMONDS, diamondsRef.current + 1);
+      diamondsRef.current = next;
+      setDiamonds(next);
+      if (next >= MAX_DIAMONDS) {
+        lastDiamondRegenAtRef.current = 0;
+        setNextDiamondInMs(0);
+      }
+      persistDiamondsState(next, lastDiamondRegenAtRef.current);
+    } else if (mode === 'fruit') {
+      if (cornRef.current >= MAX_CORN) return false;
+      const next = Math.min(MAX_CORN, cornRef.current + 1);
+      cornRef.current = next;
+      setCorn(next);
+      if (next >= MAX_CORN) {
+        lastCornRegenAtRef.current = 0;
+        setNextCornInMs(0);
+      }
+      persistCornState(next, lastCornRegenAtRef.current);
+    } else if (mode === 'space') {
+      const max = MAX_STARS + shopRef.current.maxStarsUpgrade;
+      if (starsRef.current >= max) return false;
+      const next = Math.min(max, starsRef.current + 1);
+      starsRef.current = next;
+      setStars(next);
+      if (next >= max) {
+        lastStarRegenAtRef.current = 0;
+        setNextStarInMs(0);
+      }
+      persistStarsState(next, lastStarRegenAtRef.current);
+    } else if (mode === 'monster') {
+      if (monsterSkullsRef.current >= MAX_MONSTER_SKULLS) return false;
+      const next = Math.min(MAX_MONSTER_SKULLS, monsterSkullsRef.current + 1);
+      monsterSkullsRef.current = next;
+      setMonsterSkulls(next);
+      if (next >= MAX_MONSTER_SKULLS) {
+        lastSkullRegenAtRef.current = 0;
+        setNextSkullInMs(0);
+      }
+      persistMonsterSkullsState(next, lastSkullRegenAtRef.current);
+    } else {
+      const max = MAX_LIVES + shopRef.current.maxHeartsUpgrade;
+      if (livesRef.current >= max) return false;
+      const next = Math.min(max, livesRef.current + 1);
+      livesRef.current = next;
+      setLives(next);
+      if (next >= max) {
+        lastHeartRegenAtRef.current = 0;
+        setNextHeartInMs(0);
+      }
+      persistLivesState(next, lastHeartRegenAtRef.current);
+    }
+    audioRef.current.playBuyHeart();
+    return true;
+  }, []);
+
+  // Rewarded ad on a victory screen: the coins just earned are added once more (×2).
+  const grantRewardDoubleCoins = useCallback((amount: number): boolean => {
+    if (!(amount > 0)) return false;
+    const nextCoins = coinsRef.current + amount;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    try {
+      window.localStorage.setItem(COINS_STORAGE_KEY, String(nextCoins));
+    } catch {
+      // Ignore storage errors
+    }
+    audioRef.current.playBuyHeart();
+    return true;
+  }, []);
+
+  type GamePixRewardState = 'idle' | 'loading' | 'granted' | 'unavailable';
+  const [gamePixReward, setGamePixReward] = useState<GamePixRewardState>('idle');
+  const gamePixPrevStatusRef = useRef<GameStatus>('START');
+  const gamePixPausedGameplayRef = useRef<boolean>(false);
+
+  // Player pause/resume (ads, GamePix overlays): pause running gameplay, resume what we paused.
+  useEffect(() => {
+    if (!IS_GAMEPIX) return;
+    const onPause = () => {
+      if (statusRef.current === 'PLAYING') {
+        gamePixPausedGameplayRef.current = true;
+        statusRef.current = 'PAUSED';
+        setStatus('PAUSED');
+      }
+    };
+    const onResume = () => {
+      if (gamePixPausedGameplayRef.current && statusRef.current === 'PAUSED') {
+        statusRef.current = 'PLAYING';
+        setStatus('PLAYING');
+      }
+      gamePixPausedGameplayRef.current = false;
+    };
+    window.addEventListener(GAMEPIX_PAUSE_EVENT, onPause);
+    window.addEventListener(GAMEPIX_RESUME_EVENT, onResume);
+    return () => {
+      window.removeEventListener(GAMEPIX_PAUSE_EVENT, onPause);
+      window.removeEventListener(GAMEPIX_RESUME_EVENT, onResume);
+    };
+  }, []);
+
+  // Lifecycle hooks: gameplay start, score/level, happy/sad moments, natural-break interstitials.
+  useEffect(() => {
+    if (!IS_GAMEPIX) return;
+    const prev = gamePixPrevStatusRef.current;
+    gamePixPrevStatusRef.current = status;
+    if (status === prev) return;
+    if (status === 'PLAYING' && prev !== 'PAUSED') {
+      gamePixGameStart();
+      gamePixUpdateLevel(stageNum);
+    }
+    if (status === 'GAME_OVER' || status === 'VICTORY') {
+      setGamePixReward('idle');
+      gamePixUpdateScore(score);
+      gamePixUpdateLevel(stageNum);
+      if (status === 'VICTORY') gamePixHappyMoment('level_complete');
+      else gamePixSadMoment('game_over');
+      if (isNewBest && score > 0) gamePixHappyMoment('high_score');
+      void maybeShowInterstitial(status === 'VICTORY' ? 'level_complete' : 'game_over');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  const watchRewardedAd = useCallback(
+    async (kind: 'life' | 'coins') => {
+      if (gamePixReward === 'loading' || gamePixReward === 'granted') return;
+      setGamePixReward('loading');
+      const ok = await showRewardedAd();
+      if (!ok) {
+        setGamePixReward('unavailable');
+        return;
+      }
+      const granted = kind === 'life' ? grantRewardLife() : grantRewardDoubleCoins(lastEarnedCoins);
+      setGamePixReward(granted ? 'granted' : 'unavailable');
+      if (granted) gamePixHappyMoment(kind === 'life' ? 'reward_extra_life' : 'reward_double_coins');
+    },
+    [gamePixReward, grantRewardLife, grantRewardDoubleCoins, lastEarnedCoins]
+  );
 
   const storeLifeInBag = useCallback((mode: GameMode) => {
     const now = Date.now();
@@ -11898,6 +12057,51 @@ export default function App() {
                     </p>
                   )}
 
+                  {IS_GAMEPIX &&
+                    rewardedAdsAvailable() &&
+                    (status === 'GAME_OVER'
+                      ? activeLives < activeMaxLives
+                      : lastEarnedCoins > 0) && (
+                      <div className="mb-3" data-gamepix-reward>
+                        <button
+                          type="button"
+                          data-testid="gamepix-reward-btn"
+                          disabled={gamePixReward === 'loading' || gamePixReward === 'granted'}
+                          onClick={() => void watchRewardedAd(status === 'GAME_OVER' ? 'life' : 'coins')}
+                          className={`w-full px-4 py-3 rounded-lg font-extrabold text-sm sm:text-base border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${
+                            gamePixReward === 'granted'
+                              ? 'bg-emerald-700/40 border-emerald-400/50 text-emerald-100 cursor-default'
+                              : 'bg-gradient-to-r from-emerald-400 to-lime-300 border-emerald-200/60 text-slate-950 hover:brightness-110 active:scale-[0.98] cursor-pointer disabled:opacity-70 disabled:cursor-wait'
+                          }`}
+                        >
+                          {gamePixReward === 'granted'
+                            ? lang === 'ar'
+                              ? '✅ تمت إضافة المكافأة!'
+                              : '✅ Reward added!'
+                            : gamePixReward === 'loading'
+                            ? lang === 'ar'
+                              ? '⏳ جاري تحميل الإعلان…'
+                              : '⏳ Loading ad…'
+                            : status === 'GAME_OVER'
+                            ? lang === 'ar'
+                              ? `🎬 شاهد إعلاناً قصيراً واحصل على فرصة إضافية (+1 ${isMonsterMode ? '💀' : isSpaceMode ? '⭐' : isGoldMode ? '💎' : isFruitMode ? '🌽' : '❤️'})`
+                              : `🎬 Watch a short ad: get an extra life (+1 ${isMonsterMode ? '💀' : isSpaceMode ? '⭐' : isGoldMode ? '💎' : isFruitMode ? '🌽' : '❤️'})`
+                            : lang === 'ar'
+                            ? `🎬 شاهد إعلاناً قصيراً وضاعف عملاتك ×2 (+${lastEarnedCoins} 🪙)`
+                            : `🎬 Watch a short ad: double your coins ×2 (+${lastEarnedCoins} 🪙)`}
+                        </button>
+                        <p className="mt-1.5 text-[11px] sm:text-xs text-slate-400">
+                          {gamePixReward === 'unavailable'
+                            ? lang === 'ar'
+                              ? 'الإعلان غير متاح الآن، جرّب لاحقاً — المكافأة تُمنح فقط بعد إكمال الإعلان.'
+                              : 'Ad not available right now — try again later. The reward is given only after the ad completes.'
+                            : lang === 'ar'
+                            ? 'اختياري — تقدر تتخطاه وتكمل اللعب عادي.'
+                            : 'Optional — you can skip it and keep playing.'}
+                        </p>
+                      </div>
+                    )}
+
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
                     {activeLives <= 0 && (
                       <button
@@ -14845,7 +15049,7 @@ export default function App() {
             setShowLanding(false);
             openBagModal();
           }}
-          onOpenPublicStats={() => setPublicStatsOpen(true)}
+          onOpenPublicStats={IS_GAMEPIX ? undefined : () => setPublicStatsOpen(true)}
           onReplayIntro={() => setShowIntro(true)}
           onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
         />
@@ -14868,7 +15072,7 @@ export default function App() {
           musicEnabled={musicEnabled && !publicStatsOpen && !showIntro}
           initialGame={initialMiniGame}
           onToggleMusic={() => setMusicEnabled((prev) => !prev)}
-          onOpenPublicStats={() => setPublicStatsOpen(true)}
+          onOpenPublicStats={IS_GAMEPIX ? undefined : () => setPublicStatsOpen(true)}
           onClose={closeGamesModal}
         />
       )}

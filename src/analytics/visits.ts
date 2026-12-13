@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import {
   analyticsFirestoreDatabaseId,
+  FIRESTORE_REST_BASE,
   analyticsReady,
   canSendAnalytics,
   firebaseWebConfig,
@@ -125,7 +126,7 @@ function sendRemoteIncrement(gameId: TrackedGameId): void {
   const projectId = firebaseWebConfig.projectId!;
   const apiKey = firebaseWebConfig.apiKey!;
   const url =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `${FIRESTORE_REST_BASE}/projects/${encodeURIComponent(projectId)}` +
     `/databases/${encodeURIComponent(analyticsFirestoreDatabaseId)}/documents:commit?key=${encodeURIComponent(apiKey)}`;
   const documentPath = `projects/${projectId}/databases/${analyticsFirestoreDatabaseId}/documents/${GAME_STATS_COLLECTION}/${gameId}`;
   const body = JSON.stringify({
@@ -192,7 +193,7 @@ function sendRemoteSecondsIncrement(gameId: TrackedGameId, deltaSeconds: number)
   const projectId = firebaseWebConfig.projectId!;
   const apiKey = firebaseWebConfig.apiKey!;
   const url =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `${FIRESTORE_REST_BASE}/projects/${encodeURIComponent(projectId)}` +
     `/databases/${encodeURIComponent(analyticsFirestoreDatabaseId)}/documents:commit?key=${encodeURIComponent(apiKey)}`;
   const documentPath = `projects/${projectId}/databases/${analyticsFirestoreDatabaseId}/documents/${GAME_STATS_COLLECTION}/${gameId}`;
   const body = JSON.stringify({
@@ -253,7 +254,7 @@ function fetchGameVisits(force: boolean): Promise<void> {
   const apiKey = firebaseWebConfig.apiKey!;
   const trackedIds = Object.keys(TRACKED_GAMES);
   const batchUrl =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `${FIRESTORE_REST_BASE}/projects/${encodeURIComponent(projectId)}` +
     `/databases/${encodeURIComponent(analyticsFirestoreDatabaseId)}/documents:batchGet?key=${encodeURIComponent(apiKey)}`;
   const batchBody = JSON.stringify({
     documents: trackedIds.map(
@@ -344,7 +345,7 @@ function fetchGameVisits(force: boolean): Promise<void> {
       }
       // Fallback to listDocuments for Standard Firestore setups if batchGet ever fails
       const listUrl =
-        `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+        `${FIRESTORE_REST_BASE}/projects/${encodeURIComponent(projectId)}` +
         `/databases/${encodeURIComponent(analyticsFirestoreDatabaseId)}/documents/${GAME_STATS_COLLECTION}?pageSize=100&key=${encodeURIComponent(apiKey)}`;
       const fallbackRes = await fetch(listUrl, { credentials: 'omit' });
       if (!fallbackRes.ok) {

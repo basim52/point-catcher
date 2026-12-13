@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
   analyticsFirestoreDatabaseId,
+  FIRESTORE_REST_BASE,
   analyticsReady,
   canSendAnalytics,
   firebaseWebConfig,
@@ -42,7 +43,7 @@ function sendSession(p: SessionPayload): void {
   const { projectId, apiKey } = firebaseWebConfig;
   const docId = makeSessionDocId();
   const url =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId!)}` +
+    `${FIRESTORE_REST_BASE}/projects/${encodeURIComponent(projectId!)}` +
     `/databases/${encodeURIComponent(analyticsFirestoreDatabaseId)}/documents/${SESSIONS_COLLECTION}` +
     `?documentId=${encodeURIComponent(docId)}&key=${encodeURIComponent(apiKey!)}`;
   const body = JSON.stringify({
