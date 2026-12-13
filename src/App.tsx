@@ -11002,11 +11002,10 @@ export default function App() {
                 <path d="M9 6V5a3 3 0 0 1 6 0v1" />
                 <path d="M9 13h6" />
               </svg>
-              <span className="hidden sm:inline">{t.bagBtn}</span>
+              <span>{t.bagBtn}</span>
               {totalBagCount > 0 && (
                 <span className="font-num text-[10px] font-bold text-white">
-                  <span className="sm:hidden">{totalBagCount}</span>
-                  <span className="hidden sm:inline">({totalBagCount})</span>
+                  ({totalBagCount})
                 </span>
               )}
             </button>
@@ -11075,7 +11074,7 @@ export default function App() {
               aria-expanded={settingsModalOpen}
               aria-label={t.settingsBtn}
               title={t.settingsBtn}
-              className={`h-7 w-7 sm:w-auto sm:h-8 sm:px-2.5 inline-flex items-center justify-center gap-1 rounded-md border text-[11px] sm:text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-7 sm:h-8 px-1.5 sm:px-2.5 inline-flex items-center justify-center gap-1 rounded-md border text-[10.5px] sm:text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 whitespace-nowrap shrink-0 cursor-pointer ${
                 settingsModalOpen
                   ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
                   : 'border-white/12 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white'
@@ -11094,14 +11093,14 @@ export default function App() {
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              <span className="hidden sm:inline">{t.settingsBtn}</span>
+              <span>{t.settingsBtn}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleLang}
               aria-label={t.langToggleAria}
-              className="hidden sm:inline-flex h-7 sm:h-8 px-2.5 items-center justify-center rounded-md border border-white/10 bg-slate-900/80 text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-7 sm:h-8 px-2 sm:px-2.5 items-center justify-center rounded-md border border-white/10 bg-slate-900/80 text-[10.5px] sm:text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {t.langToggle}
             </button>
@@ -11318,10 +11317,10 @@ export default function App() {
 
             <div className="hidden lg:block h-4 w-px bg-white/10 shrink-0" aria-hidden="true" />
 
-            {/* Best Score (shown cleanly on lg+) */}
-            <div className="hidden lg:flex items-baseline gap-1 whitespace-nowrap shrink-0">
-              <span className="text-xs text-slate-400">{t.best}</span>
-              <span className="font-num text-sm font-bold text-slate-200">
+            {/* Best Score (visible on all viewports) */}
+            <div className="flex items-baseline gap-1 whitespace-nowrap shrink-0">
+              <span className="text-[10.5px] sm:text-xs text-slate-400">{t.best}</span>
+              <span className="font-num text-xs sm:text-sm font-bold text-slate-200">
                 {bestScore}
               </span>
             </div>

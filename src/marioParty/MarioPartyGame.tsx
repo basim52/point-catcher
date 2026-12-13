@@ -157,7 +157,7 @@ export const MarioPartyPreviewArt: React.FC = () => (
       fontSize="11"
       fill="#dc2626"
     >
-      25
+      55
     </text>
     {/* Gold Coins */}
     <ellipse cx="238" cy="64" rx="9" ry="13" fill="#facc15" stroke="#a16207" strokeWidth="2" />
@@ -245,7 +245,7 @@ interface SoloState {
 }
 
 const CATEGORY_FILTERS: { id: 'all' | MiniGameCategory; ar: string; en: string }[] = [
-  { id: 'all', ar: 'الكل (25)', en: 'All (25)' },
+  { id: 'all', ar: 'الكل (40)', en: 'All (40)' },
   { id: 'platform', ar: 'منصات', en: 'Platform' },
   { id: 'reflex', ar: 'سرعة', en: 'Reflex' },
   { id: 'dodge', ar: 'تفادي', en: 'Dodge' },
@@ -1492,7 +1492,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-base font-black text-white">
-            {ar ? 'اختر من 25 ميني قيم بأسلوب ماريو' : 'Choose from 25 Mario-Style Mini-Games'}
+            {ar ? 'اختر من 40 ميني قيم 2D بأسلوب ماريو' : 'Choose from 40 2D Mario-Style Mini-Games'}
           </h3>
           <p className="text-xs text-slate-300">
             {canPick
@@ -1500,8 +1500,8 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
                 ? 'اضغط على أي لعبة لتحديدها فوراً أو اختر بطولة الكأس (5 جولات).'
                 : 'Tap any mini-game to select it or launch a 5-round Star Cup.'
               : ar
-              ? 'المضيف يختار اللعبة — يمكنك تصفّح الـ 25 لعبة هنا!'
-              : 'Host selects the game — browse all 25 mini-games here!'}
+              ? 'المضيف يختار اللعبة — يمكنك تصفّح جميع الـ 55 لعبة هنا!'
+              : 'Host selects the game — browse all 55 mini-games here!'}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -1572,18 +1572,18 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
               </h3>
               <p className="text-xs text-slate-300">
                 {ar
-                  ? '5 ألعاب ماريو ثلاثية الأبعاد — العبها أونلاين مع أصدقائك أو ضد البوت!'
-                  : '5 Three.js 3D Mario mini-games — play online with friends or vs Bot!'}
+                  ? '15 لعبة ماريو ثلاثية الأبعاد — العبها أونلاين مع أصدقائك أو ضد البوت!'
+                  : '15 Three.js 3D Mario mini-games — play online with friends or vs Bot!'}
               </p>
             </div>
           </div>
           <span className="font-num text-xs font-bold text-cyan-300 whitespace-nowrap">
-            {ar ? '5 ألعاب ثلاثية الأبعاد' : '5 3D Games'}
+            {ar ? '15 لعبة ثلاثية الأبعاد' : '15 3D Games'}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          {MARIO_3D_MINI_GAMES.map((g) => {
+          {MARIO_3D_MINI_GAMES.map((g, idx) => {
             const isPicked = activeGameId === g.id;
             return (
               <button
@@ -1602,7 +1602,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
                     className="font-num text-[11px] font-black px-2 py-0.5 rounded-md text-slate-950 shrink-0"
                     style={{ backgroundColor: g.accent }}
                   >
-                    3D · #{g.num - 25}
+                    3D · #{idx + 1}
                   </span>
                   <span className="font-num text-[10px] font-bold text-sky-200">
                     {g.durationSec}s
@@ -1628,7 +1628,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
     return (
       <div className="space-y-2 mb-4">
         {incomingInvites.map((inv) => {
-          const gameSpec = MARIO_MINI_GAME_MAP[inv.gameId];
+          const gameSpec = MARIO_MINI_GAME_MAP[inv.gameId] ?? MARIO_MINI_GAMES[0];
           return (
             <div
               key={inv.id}
@@ -1683,7 +1683,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
     const gameId: MarioMiniGameId = isSolo
       ? solo!.currentGameId
       : room!.currentGameId;
-    const spec = MARIO_MINI_GAME_MAP[gameId];
+    const spec = MARIO_MINI_GAME_MAP[gameId] ?? MARIO_MINI_GAMES[0];
     const seed = isSolo ? solo!.roundSeed : room!.roundSeed;
     const durationSec = isSolo ? spec.durationSec : room!.roundDurationSec;
     const myCharId: PartyCharacterId = isSolo
@@ -2165,7 +2165,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
                   }
                   className="h-11 px-5 rounded-xl border border-sky-300/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-100 font-bold text-sm cursor-pointer"
                 >
-                  {ar ? 'تغيير الشخصية أو الألعاب (30)' : 'Change Hero or Games (30)'}
+                  {ar ? 'تغيير الشخصية أو الألعاب (55)' : 'Change Hero or Games (55)'}
                 </button>
               </>
             ) : isHost ? (
@@ -2228,7 +2228,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
       : myPlayer?.characterId ?? profile?.favoriteCharacter ?? 'marco';
     const currentMode: 'cup' | 'single' = isSolo ? solo!.mode : room!.mode;
     const currentGameId: MarioMiniGameId = isSolo ? solo!.currentGameId : room!.currentGameId;
-    const currentGameSpec = MARIO_MINI_GAME_MAP[currentGameId];
+    const currentGameSpec = MARIO_MINI_GAME_MAP[currentGameId] ?? MARIO_MINI_GAMES[0];
 
     const takenMap: Record<string, string> = {};
     if (!isSolo) {
@@ -2267,8 +2267,8 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
             <p className="text-xs text-slate-300">
               {isSolo
                 ? ar
-                  ? 'اختر أحد أبطال ماريو الـ8 ثم اختر أي لعبة من الـ25 ميني قيم وابدأ فوراً.'
-                  : 'Pick any of the 8 Mario heroes, choose from 25 mini-games, and jump right in.'
+                  ? 'اختر أحد أبطال ماريو الـ8 ثم اختر أي لعبة من الـ55 ميني قيم (40 2D + 15 3D) وابدأ فوراً.'
+                  : 'Pick any of the 8 Mario heroes, choose from 55 mini-games (40 2D + 15 3D), and jump right in.'
                 : ar
                 ? 'شارك كود الغرفة أو ادعُ أصدقاءك مباشرة، وكل لاعب يختار شخصيته قبل الانطلاق!'
                 : 'Share the room code or invite friends directly — every player picks their hero before kickoff!'}
@@ -2440,8 +2440,8 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
               </h3>
               <p className="text-xs text-slate-300">
                 {ar
-                  ? 'بطلك المختار سيظهر داخل جميع الـ 25 لعبة وأمام أصدقائك!'
-                  : 'Your chosen hero plays inside all 25 mini-games and appears to your friends!'}
+                  ? 'بطلك المختار سيظهر داخل جميع الـ 55 لعبة وأمام أصدقائك!'
+                  : 'Your chosen hero plays inside all 55 mini-games and appears to your friends!'}
               </p>
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-1.5">
@@ -2640,16 +2640,16 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
           <div className="space-y-2.5 max-w-xl">
             <div className="text-xs font-black tracking-wide uppercase text-amber-300">
               {ar
-                ? 'أونلاين مع أصدقاء حقيقيين · 8 شخصيات · 25 ميني قيم'
-                : 'LIVE ONLINE MULTIPLAYER · 8 HEROES · 25 MINI-GAMES'}
+                ? 'أونلاين مع أصدقاء حقيقيين · 8 شخصيات · 55 ميني قيم (40 2D + 15 3D)'
+                : 'LIVE ONLINE MULTIPLAYER · 8 HEROES · 55 MINI-GAMES (40 2D + 15 3D)'}
             </div>
             <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight">
-              {ar ? 'حفلة ماريو أونلاين — 25 ميني قيم!' : 'Mario Party Online — 25 Mini-Games!'}
+              {ar ? 'حفلة ماريو أونلاين — 55 ميني قيم!' : 'Mario Party Online — 55 Mini-Games!'}
             </h2>
             <p className="text-sm text-slate-200 leading-relaxed">
               {ar
-                ? 'اكتب اسمك الخاص، أضف أصدقاءك بالاسم أو الكود، ادعهم بضغطة زر، اختر شخصيتك من 8 أبطال قبل البدء، وتنافسوا مباشرة في 25 ميني قيم بأسلوب ماريو!'
-                : 'Pick your custom player name, add friends by name or friend code, send live match invites, pick from 8 Mario-style heroes before starting, and compete across 25 mini-games!'}
+                ? 'اكتب اسمك الخاص، أضف أصدقاءك بالاسم أو الكود، ادعهم بضغطة زر، اختر شخصيتك من 8 أبطال قبل البدء، وتنافسوا مباشرة في 55 ميني قيم (40 2D + 15 لعبة 3D) بأسلوب ماريو!'
+                : 'Pick your custom player name, add friends by name or friend code, send live match invites, pick from 8 Mario-style heroes before starting, and compete across 55 mini-games (40 2D + 15 3D)!'}
             </p>
           </div>
           <div className="grid grid-cols-4 gap-2 shrink-0">
@@ -2689,7 +2689,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
               onClick={openSoloPractice}
               className="h-12 px-5 rounded-xl border border-emerald-400/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 font-extrabold text-sm sm:text-base whitespace-nowrap cursor-pointer"
             >
-              {ar ? 'جرّب الـ 25 لعبة والشخصيات ضد البوت' : 'Try 25 Games & Heroes vs Bot'}
+              {ar ? 'جرّب الـ 55 لعبة والشخصيات ضد البوت' : 'Try 55 Games & Heroes vs Bot'}
             </button>
           </div>
         ) : (
@@ -2834,8 +2834,8 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
                   {ar
-                    ? 'أنشئ غرفة لاختيار الشخصيات الـ8 وبدء تحدي 25 ميني قيم مباشر ضد أصدقائك!'
-                    : 'Create a room to pick from 8 Mario heroes and battle friends live across 25 mini-games!'}
+                    ? 'أنشئ غرفة لاختيار الشخصيات الـ8 وبدء تحدي 55 ميني قيم مباشر ضد أصدقائك!'
+                    : 'Create a room to pick from 8 Mario heroes and battle friends live across 55 mini-games!'}
                 </p>
               </div>
 
@@ -2866,10 +2866,10 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
                   }`}
                 >
                   <div className="font-black text-sm text-sky-200">
-                    {ar ? 'اختيار حر من 25 لعبة' : 'Free Pick (25 Games)'}
+                    {ar ? 'اختيار حر من 55 لعبة' : 'Free Pick (55 Games)'}
                   </div>
                   <div className="text-[11px] text-slate-300 mt-0.5">
-                    {ar ? 'اختر أي ميني قيم مفضلة والعبها فوراً!' : 'Choose any of the 25 mini-games directly!'}
+                    {ar ? 'اختر أي ميني قيم مفضلة (2D أو 3D) والعبها فوراً!' : 'Choose any of the 55 mini-games directly!'}
                   </div>
                 </button>
               </div>
@@ -3092,7 +3092,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
   // RENDER: SOLO PRE-GAME TUTORIAL SCREEN (before each mini-game starts)
   const renderSoloTutorial = () => {
     if (!solo) return null;
-    const spec = MARIO_MINI_GAME_MAP[solo.currentGameId];
+    const spec = MARIO_MINI_GAME_MAP[solo.currentGameId] ?? MARIO_MINI_GAMES[0];
     const roundLabel =
       solo.mode === 'cup'
         ? ar
@@ -3161,50 +3161,49 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
       dir={ar ? 'rtl' : 'ltr'}
       className="fixed inset-0 z-50 bg-[#060f22] text-slate-100 flex flex-col overflow-hidden select-none"
     >
-      {/* Top Bar */}
+      {/* Top Bar — fully visible on mobile and desktop */}
       <header className="w-full border-b border-white/10 bg-[#0a1733]/95 shrink-0">
-        <div className="mx-auto max-w-[1080px] h-14 px-3 sm:px-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (activeRoomCode && profile) {
-                void leavePartyRoom(activeRoomCode, profile.uid);
-              }
-              onExit();
-            }}
-            className="h-9 px-3.5 rounded-lg border border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {ar ? 'خروج' : 'Exit'}
-          </button>
-
+        <div className="mx-auto max-w-[1080px] px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-num text-xs font-black px-2 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">
-              25 + 5 3D
-            </span>
-            <h1 className="text-sm sm:text-lg font-black text-white truncate">
+            <button
+              type="button"
+              onClick={() => {
+                if (activeRoomCode && profile) {
+                  void leavePartyRoom(activeRoomCode, profile.uid);
+                }
+                onExit();
+              }}
+              className="h-8 sm:h-9 px-3 sm:px-3.5 rounded-lg border border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {ar ? 'خروج' : 'Exit'}
+            </button>
+            <h1 className="text-sm sm:text-lg font-black text-white whitespace-nowrap">
               {ar ? 'حفلة ماريو أونلاين' : 'Mario Party Online'}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="font-num text-[11px] sm:text-xs font-black px-2 py-0.5 rounded bg-amber-400 text-slate-950 whitespace-nowrap shrink-0">
+              40 + 15 3D
+            </span>
+            <span className="text-[11px] sm:text-xs font-bold text-sky-300 bg-sky-500/10 border border-sky-400/25 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
+              {ar ? '8 شخصيات' : '8 Heroes'}
+            </span>
+            {profile && !solo && (
+              <span className="font-num text-[11px] sm:text-xs font-bold text-amber-300 bg-amber-400/10 border border-amber-300/25 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
+                {profile.displayName} · {profile.friendCode}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => {
                 partyAudio.playSelect();
                 setShowQuickGuide(true);
               }}
-              className="h-8 px-3 rounded-lg border border-amber-300/45 bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 text-xs font-black whitespace-nowrap cursor-pointer"
+              className="h-8 px-2.5 sm:px-3 rounded-lg border border-amber-300/45 bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 text-xs font-black whitespace-nowrap shrink-0 cursor-pointer"
             >
               {ar ? 'كيف تلعب؟' : 'How to Play'}
             </button>
-            {profile && !solo && (
-              <span className="hidden sm:inline-block font-num text-xs font-bold text-amber-300 whitespace-nowrap">
-                {profile.displayName} · {profile.friendCode}
-              </span>
-            )}
-            <span className="hidden md:inline-block text-xs font-bold text-sky-300 whitespace-nowrap">
-              {ar ? '8 شخصيات' : '8 Heroes'}
-            </span>
           </div>
         </div>
       </header>
@@ -3244,7 +3243,7 @@ const MarioPartyGameInner: React.FC<MarioPartyGameProps> = ({
             <MiniGameTutorialScreen
               lang={lang}
               gameId={previewTutorialGameId}
-              roundLabel={`#${MARIO_MINI_GAME_MAP[previewTutorialGameId].num}`}
+              roundLabel={`#${(MARIO_MINI_GAME_MAP[previewTutorialGameId] ?? MARIO_MINI_GAMES[0]).num}`}
               myCharId={
                 solo
                   ? solo.characterId

@@ -19,10 +19,10 @@ export const StatsAdminButton: React.FC<{ className?: string }> = ({ className =
       onClick={openStatsOverlay}
       aria-label="لوحة الإحصائيات الخاصة"
       title="الإحصائيات"
-      className={`inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-amber-300/40 bg-amber-400/15 px-2.5 text-sm font-bold text-amber-100 transition-colors hover:bg-amber-400/25 active:scale-[0.98] cursor-pointer ${className}`}
+      className={`inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-amber-300/40 bg-amber-400/15 px-2.5 text-xs sm:text-sm font-bold text-amber-100 transition-colors hover:bg-amber-400/25 active:scale-[0.98] whitespace-nowrap cursor-pointer ${className}`}
     >
       <span aria-hidden>📊</span>
-      <span className="hidden sm:inline">الإحصائيات</span>
+      <span>الإحصائيات</span>
     </button>
   );
 };

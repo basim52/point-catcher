@@ -1,18 +1,21 @@
+import { isAppHidden, registerManagedAudioContext } from '../gameMusic';
+
 class PartyAudioEngine {
   private ctx: AudioContext | null = null;
   public enabled = true;
 
   private ensureCtx(): AudioContext | null {
-    if (!this.enabled || typeof window === 'undefined') return null;
+    if (!this.enabled || typeof window === 'undefined' || isAppHidden()) return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        registerManagedAudioContext(this.ctx);
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && !isAppHidden() && this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => undefined);
     }
     return this.ctx;

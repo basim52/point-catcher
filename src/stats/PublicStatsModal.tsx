@@ -260,7 +260,7 @@ export const PublicStatsModal: React.FC<PublicStatsModalProps> = ({ onClose }) =
                 🍄 إحصائيات ألعاب حفلة ماريو ({marioSummary.rows.length} لعبة)
               </h2>
               <p className="text-xs text-slate-400">
-                تفصيل كل لعبة داخل حفلة ماريو أونلاين (25 كلاسيك + 5 ألعاب 3D)
+                تفصيل كل لعبة داخل حفلة ماريو أونلاين (40 لعبة 2D + 15 لعبة 3D)
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold">

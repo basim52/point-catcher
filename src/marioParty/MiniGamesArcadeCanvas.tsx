@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { partyAudio } from './audio';
 import { drawHeroSprite } from './CharacterArt';
 import { ArrowGlyphSvg } from './MiniGameArt';
+import { isExtraArcadeGame, MiniGamesArcadeExtra } from './MiniGamesArcadeExtra';
 import {
   MARIO_MINI_GAME_MAP,
+  MARIO_MINI_GAMES,
   mulberry32,
   PARTY_CHARACTER_MAP,
   type MarioMiniGameId,
@@ -33,7 +35,14 @@ interface FloatingPop {
   life: number;
 }
 
-export const MiniGamesArcadeCanvas: React.FC<MiniGamePlayProps> = ({
+export const MiniGamesArcadeCanvas: React.FC<MiniGamePlayProps> = (props) => {
+  if (isExtraArcadeGame(props.gameId)) {
+    return <MiniGamesArcadeExtra {...props} />;
+  }
+  return <MiniGamesArcadeCore {...props} />;
+};
+
+const MiniGamesArcadeCore: React.FC<MiniGamePlayProps> = ({
   gameId,
   seed,
   durationSec,
@@ -61,7 +70,7 @@ export const MiniGamesArcadeCanvas: React.FC<MiniGamePlayProps> = ({
   const onLiveUpdateRef = useRef(onLiveUpdate);
   onLiveUpdateRef.current = onLiveUpdate;
 
-  const spec = MARIO_MINI_GAME_MAP[gameId];
+  const spec = MARIO_MINI_GAME_MAP[gameId] ?? MARIO_MINI_GAMES[0];
   const heroColor = PARTY_CHARACTER_MAP[characterId]?.primary ?? '#ef4444';
 
   useEffect(() => {
@@ -82,11 +91,18 @@ export const MiniGamesArcadeCanvas: React.FC<MiniGamePlayProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.code] = false;
     };
+    const onBlur = () => {
+      keysRef.current = {};
+      pointerRef.current.down = false;
+      pointerRef.current.justPressed = false;
+    };
     window.addEventListener('keydown', onKeyDown, { passive: false });
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, []);
 
@@ -2205,6 +2221,9 @@ export const MiniGamesArcadeCanvas: React.FC<MiniGamePlayProps> = ({
           pointerRef.current.down = false;
         }}
         onPointerLeave={() => {
+          pointerRef.current.down = false;
+        }}
+        onPointerCancel={() => {
           pointerRef.current.down = false;
         }}
         className="w-full max-w-[740px] aspect-[720/420] rounded-2xl border-2 border-amber-400/50 shadow-2xl touch-none select-none cursor-crosshair bg-slate-950"

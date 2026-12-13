@@ -61,7 +61,7 @@ service cloud.firestore {
         'mini-devil-trap', 'mini-monster-arena', 'mini-plant-merge', 'mini-shawarma-shop',
         'mini-desert-rally', 'mini-date-catcher', 'mini-arrow-escape', 'mini-arrow-mosaic',
         'mini-fruit-merge', 'mini-neon-2048', 'mini-neon-snake', 'mini-apple-catch',
-        'mini-brick-breaker', 'mini-gum-shop', 'mini-fruit-slash', 'mini-mario-party',
+        'mini-brick-breaker', 'mini-gum-shop', 'mini-fruit-slash', 'mini-mario-party', 'mini-terra-craft',
         'mini-mp-coin-block-bash', 'mini-mp-pipe-sprint', 'mini-mp-star-rain-catch',
         'mini-mp-cloud-tower-climb', 'mini-mp-balloon-pump-burst', 'mini-mp-lava-bridge-dash',
         'mini-mp-whack-goomba', 'mini-mp-mushroom-memory', 'mini-mp-fireball-duel',
@@ -71,7 +71,16 @@ service cloud.firestore {
         'mini-mp-shell-soccer-kick', 'mini-mp-fire-bar-jump', 'mini-mp-hammer-nail-bash',
         'mini-mp-mushroom-color-dash', 'mini-mp-bob-omb-pass', 'mini-mp-sky-balloon-pop',
         'mini-mp-crown-castle-sprint', 'mini-mp-kart-drift-3d', 'mini-mp-sky-island-hop-3d',
-        'mini-mp-bumper-arena-3d', 'mini-mp-star-stadium-3d', 'mini-mp-bowser-tower-3d'
+        'mini-mp-bumper-arena-3d', 'mini-mp-star-stadium-3d', 'mini-mp-bowser-tower-3d',
+        'mini-mp-trampoline-stars', 'mini-mp-piranha-garden', 'mini-mp-sub-treasure-dive',
+        'mini-mp-meteor-shield', 'mini-mp-mine-cart-jump', 'mini-mp-chain-chomp-dodge',
+        'mini-mp-ufo-coin-beam', 'mini-mp-ice-hockey-shell', 'mini-mp-vine-swing-jungle',
+        'mini-mp-mystery-chest-pick', 'mini-mp-math-block-blitz', 'mini-mp-simon-star-echo',
+        'mini-mp-odd-goomba-out', 'mini-mp-pipe-plumbing-tap', 'mini-mp-vault-lock-spin',
+        'mini-mp-snow-slalom-3d', 'mini-mp-volcano-climb-3d', 'mini-mp-galaxy-orbit-3d',
+        'mini-mp-cannon-island-3d', 'mini-mp-coin-coaster-3d', 'mini-mp-pyramid-roll-3d',
+        'mini-mp-hex-drop-3d', 'mini-mp-laser-vault-3d', 'mini-mp-airship-wing-3d',
+        'mini-mp-bowling-shell-3d'
       ];
     }
 

@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { partyAudio } from './audio';
 import { ArrowGlyphSvg } from './MiniGameArt';
 import type { MiniGamePlayProps } from './MiniGamesArcadeCanvas';
+import { isExtra3DGame, MiniGames3DExtra } from './MiniGames3DExtra';
 import {
   MARIO_MINI_GAME_MAP,
   mulberry32,
@@ -780,7 +781,14 @@ function buildKartWorldProp(worldId: KartWorldId): THREE.Object3D {
   return buildWarpPipe3D(2.8);
 }
 
-export const MiniGames3DCanvas: React.FC<MiniGamePlayProps> = ({
+export const MiniGames3DCanvas: React.FC<MiniGamePlayProps> = (props) => {
+  if (isExtra3DGame(props.gameId)) {
+    return <MiniGames3DExtra {...props} />;
+  }
+  return <MiniGames3DCore {...props} />;
+};
+
+const MiniGames3DCore: React.FC<MiniGamePlayProps> = ({
   gameId,
   seed,
   durationSec,
@@ -838,6 +846,13 @@ export const MiniGames3DCanvas: React.FC<MiniGamePlayProps> = ({
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+
+    setHudScore(0);
+    setHudTime(durationSec);
+    setHudBanner('');
+    setIsFireSlowed(false);
+    keysRef.current = {};
+    jumpQueuedRef.current = false;
 
     const isSoftwareGl = detectSoftwareGl();
     const rng = mulberry32(seed || 2026);
@@ -1040,10 +1055,18 @@ export const MiniGames3DCanvas: React.FC<MiniGamePlayProps> = ({
       if (kartCurbMatA) kartCurbMatA.color.set(theme.curbA);
       if (kartCurbMatB) kartCurbMatB.color.set(theme.curbB);
 
-      // Swap roadside 3D props to match the new world!
+      // Swap roadside 3D props to match the new world (dispose old GPU resources!)
       for (const slot of kartPropSlots) {
         const curZ = slot.obj.position.z;
         scene.remove(slot.obj);
+        slot.obj.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = child as THREE.Mesh;
+            m.geometry?.dispose();
+            if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
+            else m.material?.dispose();
+          }
+        });
         const nextObj = buildKartWorldProp(worldId);
         nextObj.position.set(slot.side * 8.4, -1.6, curZ);
         scene.add(nextObj);
@@ -1539,8 +1562,18 @@ export const MiniGames3DCanvas: React.FC<MiniGamePlayProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.code] = false;
     };
+    const onBlur = () => {
+      keysRef.current = {};
+      jumpQueuedRef.current = false;
+      touchDragRef.current.active = false;
+      touchDragRef.current.pointerId = null;
+      touchDragRef.current.dx = 0;
+      touchDragRef.current.dy = 0;
+      setTouchStickUi(null);
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
 
     const onResize = () => {
       if (!container) return;
@@ -2111,16 +2144,24 @@ export const MiniGames3DCanvas: React.FC<MiniGamePlayProps> = ({
       clearTimeout(frameId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('resize', onResize);
 
+      const texturesToDispose = new Set<THREE.Texture>();
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const m = obj as THREE.Mesh;
           m.geometry?.dispose();
-          if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
-          else m.material?.dispose();
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mat of mats) {
+            if (!mat) continue;
+            const std = mat as THREE.MeshStandardMaterial;
+            if (std.map) texturesToDispose.add(std.map);
+            mat.dispose();
+          }
         }
       });
+      texturesToDispose.forEach((t) => t.dispose());
       Object.values(worldRoadTextures).forEach((t) => t?.dispose());
       shadowTex.dispose();
       qBlockTex.dispose();

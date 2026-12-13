@@ -18,7 +18,8 @@ import {
   ToadSvg,
 } from './MiniGameArt';
 import type { MiniGamePlayProps } from './MiniGamesArcadeCanvas';
-import { MARIO_MINI_GAME_MAP, mulberry32 } from './types';
+import { isExtraBoardGame, MiniGamesBoardExtra } from './MiniGamesBoardExtra';
+import { MARIO_MINI_GAME_MAP, MARIO_MINI_GAMES, mulberry32 } from './types';
 
 const RHYTHM_KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF'] as const;
 const RHYTHM_COLORS = ['#ef4444', '#22c55e', '#3b82f6', '#facc15'] as const;
@@ -42,7 +43,14 @@ const BOMB_SYMBOLS = [
  * Interactive Mario Party Board Engine powering 10 rapid-reflex, rhythm,
  * memory, whack-a-pipe, fishing, hammer-precision, and color-dash mini-games.
  */
-export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
+export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = (props) => {
+  if (isExtraBoardGame(props.gameId)) {
+    return <MiniGamesBoardExtra {...props} />;
+  }
+  return <MiniGamesInteractiveBoardCore {...props} />;
+};
+
+const MiniGamesInteractiveBoardCore: React.FC<MiniGamePlayProps> = ({
   gameId,
   seed,
   durationSec,
@@ -50,14 +58,24 @@ export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
   lang,
   onLiveUpdate,
 }) => {
-  const spec = MARIO_MINI_GAME_MAP[gameId];
+  const spec = MARIO_MINI_GAME_MAP[gameId] ?? MARIO_MINI_GAMES[0];
   const rngRef = useRef<() => number>(mulberry32(seed || 777));
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(durationSec);
   const [feedback, setFeedback] = useState('');
   const scoreRef = useRef(0);
+  const timersRef = useRef<number[]>([]);
   const onLiveUpdateRef = useRef(onLiveUpdate);
   onLiveUpdateRef.current = onLiveUpdate;
+
+  const scheduleTimeout = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  };
 
   const addScore = (delta: number, msg?: string) => {
     scoreRef.current = Math.max(0, scoreRef.current + delta);
@@ -67,11 +85,20 @@ export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
 
   // Master countdown & live Firestore sync timer
   useEffect(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
     rngRef.current = mulberry32(seed || 777);
     scoreRef.current = 0;
     setScore(0);
     setTimeLeft(durationSec);
     setFeedback('');
+    setMemRound(0);
+    setCountStage(0);
+    setBrickWave(0);
+    setFishCycle(0);
+    setColorRound(0);
+    setBombRound(0);
+    setBombStep(0);
 
     const startedAt = performance.now();
     const interval = window.setInterval(() => {
@@ -87,7 +114,11 @@ export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
       }
     }, 380);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
   }, [gameId, seed, durationSec]);
 
   // =================== #5: BOWSER BALLOON PUMP ===================
@@ -209,7 +240,7 @@ export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
       if (allFound) {
         addScore(40, lang === 'ar' ? 'لوحة كاملة! +40' : 'BOARD CLEAR! +40');
         partyAudio.playStar();
-        window.setTimeout(() => setMemRound((r) => r + 1), 450);
+        scheduleTimeout(() => setMemRound((r) => r + 1), 450);
       }
     } else {
       addScore(-15, lang === 'ar' ? 'قنبلة! -15' : 'BOB-OMB! -15');
@@ -277,30 +308,28 @@ export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
   }, [gameId, seed, brickWave]);
 
   const handleBrickTap = (idx: number) => {
-    setBricks((prev) => {
-      const cur = prev[idx];
-      if (!cur || cur.hp <= 0) return prev;
-      const next = prev.map((b, i) => (i === idx ? { ...b, hp: b.hp - 1 } : b));
-      if (cur.hp - 1 === 0) {
-        if (cur.kind === 'star') {
-          addScore(32, '★ +32');
-          partyAudio.playStar();
-        } else if (cur.kind === 'coin') {
-          addScore(14, '+14');
-          partyAudio.playCoin();
-        } else {
-          addScore(4);
-          partyAudio.playSelect();
-        }
-        if (next.every((b) => b.hp <= 0)) {
-          addScore(30, lang === 'ar' ? 'موجة طوب جديدة! +30' : 'NEW WAVE! +30');
-          window.setTimeout(() => setBrickWave((w) => w + 1), 220);
-        }
+    const cur = bricks[idx];
+    if (!cur || cur.hp <= 0) return;
+    const next = bricks.map((b, i) => (i === idx ? { ...b, hp: b.hp - 1 } : b));
+    setBricks(next);
+    if (cur.hp - 1 === 0) {
+      if (cur.kind === 'star') {
+        addScore(32, '★ +32');
+        partyAudio.playStar();
+      } else if (cur.kind === 'coin') {
+        addScore(14, '+14');
+        partyAudio.playCoin();
       } else {
+        addScore(4);
         partyAudio.playSelect();
       }
-      return next;
-    });
+      if (next.every((b) => b.hp <= 0)) {
+        addScore(30, lang === 'ar' ? 'موجة طوب جديدة! +30' : 'NEW WAVE! +30');
+        scheduleTimeout(() => setBrickWave((w) => w + 1), 220);
+      }
+    } else {
+      partyAudio.playSelect();
+    }
   };
 
   // =================== #16: STAR RHYTHM BEAT ===================
@@ -485,6 +514,7 @@ export const MiniGamesInteractiveBoard: React.FC<MiniGamePlayProps> = ({
   // Keyboard shortcuts for Space / 1-9 / A-S-D-F
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
       if (e.code === 'Space') {
         e.preventDefault();
         if (gameId === 'balloon_pump_burst') handlePump();
