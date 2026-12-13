@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGamePlayTracking } from './analytics/tracker';
+import { GAMEPIX_HIDE_MARIO, HUB_GAME_COUNT, IS_GAMEPIX } from './gamepix/target';
+import { gameStart as gamePixGameStart, maybeShowInterstitial } from './lib/gamepixSdk';
 import { miniGameId } from './analytics/games';
 import {
   formatMinutesLabel,
@@ -2571,6 +2573,17 @@ export const GamesModal: React.FC<GamesModalProps> = ({
 
   // Private analytics: visit + active minutes for the open mini game.
   useGamePlayTracking(miniGameId(activeGame), activeGame !== null);
+
+  // GamePix build: a mini-game session starting counts as gameplay start; coming back to the
+  // hub after playing is a natural break for an interstitial (cooldown-limited, never on a timer).
+  const gamePixPrevGameRef = useRef<MiniGameId | null>(null);
+  useEffect(() => {
+    if (!IS_GAMEPIX) return;
+    const prev = gamePixPrevGameRef.current;
+    gamePixPrevGameRef.current = activeGame;
+    if (activeGame !== null) gamePixGameStart();
+    else if (prev !== null) void maybeShowInterstitial('mini_game_exit');
+  }, [activeGame]);
   const {
     counts: visitCounts,
     seconds: playSeconds,
@@ -2842,7 +2855,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
               </button>
             )}
             <div className="text-xs sm:text-sm font-semibold text-sky-300 whitespace-nowrap">
-              {ht.gamesCount(16)}
+              {ht.gamesCount(HUB_GAME_COUNT)}
             </div>
             <MusicToggleButton
               enabled={musicEnabled}
@@ -2862,6 +2875,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {/* Featured Card: Mario Party Online (25 Mini-Games + Real Multiplayer) */}
+            {!GAMEPIX_HIDE_MARIO && (
             <div className="col-span-2 lg:col-span-3 group rounded-xl sm:rounded-2xl border-2 border-amber-300/70 bg-gradient-to-br from-[#122652] via-[#0d1c3d] to-[#132245] hover:border-amber-200 transition-colors overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
               <div className="md:col-span-5 aspect-[2/1] md:aspect-auto w-full border-b md:border-b-0 md:border-e border-white/10 overflow-hidden bg-[#1d4ed8]">
                 <MarioPartyPreviewArt />
@@ -2919,6 +2933,7 @@ export const GamesModal: React.FC<GamesModalProps> = ({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Game Card 1: Arrow Escape */}
             <div className="group rounded-xl sm:rounded-2xl border border-amber-400/30 bg-[#0d182d] hover:border-amber-300/60 transition-colors overflow-hidden shadow-xl flex flex-col">

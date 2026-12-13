@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AdminLongPressTitle, StatsAdminButton } from './stats/InGameStats';
+import { HUB_GAME_COUNT } from './gamepix/target';
 import {
   formatMinutesLabel,
   formatVisitLabel,
@@ -39,7 +40,8 @@ export interface LandingBoardProps {
   onOpenSpaceShop: () => void;
   onOpenIndex: () => void;
   onOpenBag: () => void;
-  onOpenPublicStats: () => void;
+  /** Omitted in the GamePix build (public stats read an external service). */
+  onOpenPublicStats?: () => void;
   onReplayIntro: () => void;
   onToggleLang: () => void;
 }
@@ -53,12 +55,12 @@ const LANDING_COPY = {
     navIndex: 'الاندكس',
     navPublicStats: 'الإحصائيات العامة',
     topCta: 'ابدأ اللعب',
-    heroKicker: '5 عوالم · 235 مرحلة · 16 لعبة مصغرة',
+    heroKicker: `5 عوالم · 235 مرحلة · ${HUB_GAME_COUNT} لعبة مصغرة`,
     heroTitle: 'التقط النقاط النادرة، طوّر أدواتك، وتحدَّ صالة الألعاب',
     heroSubtitle:
-      'انطلق عبر 5 عوالم مليئة بالمراحل والتحديات، طوّر أدواتك من المتجر، أو افتح صالة الألعاب المصغرة لاكتشاف 16 لعبة متنوعة!',
+      `انطلق عبر 5 عوالم مليئة بالمراحل والتحديات، طوّر أدواتك من المتجر، أو افتح صالة الألعاب المصغرة لاكتشاف ${HUB_GAME_COUNT} لعبة متنوعة!`,
     primaryCta: 'ابدأ اللعب',
-    secondaryHubCta: 'صالة الألعاب (16)',
+    secondaryHubCta: `صالة الألعاب (${HUB_GAME_COUNT})`,
     statBestScore: 'أعلى نتيجة',
     statCurrency: 'رصيد العملات',
     statCurrencySub: (pink: number, space: number) =>
@@ -85,7 +87,7 @@ const LANDING_COPY = {
     enterWorldBtn: 'دخول العالم',
     sectionArcadeNum: '02.',
     sectionArcadeTitle: 'صالة الألعاب المصغرة',
-    sectionArcadeMeta: '16 لعبة متنوعة جاهزة للعب',
+    sectionArcadeMeta: `${HUB_GAME_COUNT} لعبة متنوعة جاهزة للعب`,
     sectionArcadeDesc:
       'تشكيلة واسعة من ألعاب 2D و 3D للذكاء والسرعة والمنصات والقتال — افتح صالة الألعاب واختر اللعبة التي تناسبك.',
     openArcadeBtn: 'فتح صالة الألعاب',
@@ -116,12 +118,12 @@ const LANDING_COPY = {
     navIndex: 'Index',
     navPublicStats: 'Public Stats',
     topCta: 'Start Playing',
-    heroKicker: '5 Worlds · 235 Stages · 16 Mini-Games',
+    heroKicker: `5 Worlds · 235 Stages · ${HUB_GAME_COUNT} Mini-Games`,
     heroTitle: 'Catch Rare Gems, Upgrade Your Gear, and Master the Arcade',
     heroSubtitle:
-      'Explore 5 worlds packed with stages and upgrades, or open the Mini-Games Hub to play 16 diverse 2D and 3D games!',
+      `Explore 5 worlds packed with stages and upgrades, or open the Mini-Games Hub to play ${HUB_GAME_COUNT} diverse 2D and 3D games!`,
     primaryCta: 'Start Playing',
-    secondaryHubCta: 'Games Hub (16)',
+    secondaryHubCta: `Games Hub (${HUB_GAME_COUNT})`,
     statBestScore: 'Best Score',
     statCurrency: 'Coin Balance',
     statCurrencySub: (pink: number, space: number) =>
@@ -148,7 +150,7 @@ const LANDING_COPY = {
     enterWorldBtn: 'Enter World',
     sectionArcadeNum: '02.',
     sectionArcadeTitle: 'Mini-Games Hub',
-    sectionArcadeMeta: '16 diverse games ready to play',
+    sectionArcadeMeta: `${HUB_GAME_COUNT} diverse games ready to play`,
     sectionArcadeDesc:
       'A full collection of 2D & 3D arcade, puzzle, platformer, racing, and action games — open the Games Hub to pick any game.',
     openArcadeBtn: 'Open Games Hub',
@@ -299,6 +301,7 @@ export const LandingBoard: React.FC<LandingBoardProps> = ({
             >
               {t.navIndex}
             </button>
+            {onOpenPublicStats && (
             <button
               type="button"
               onClick={onOpenPublicStats}
@@ -306,10 +309,12 @@ export const LandingBoard: React.FC<LandingBoardProps> = ({
             >
               📊 {t.navPublicStats}
             </button>
+            )}
           </nav>
 
           {/* Zone 3: Single Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
+            {onOpenPublicStats && (
             <button
               type="button"
               onClick={onOpenPublicStats}
@@ -320,6 +325,7 @@ export const LandingBoard: React.FC<LandingBoardProps> = ({
               <span aria-hidden>📊</span>
               <span>{t.navPublicStats}</span>
             </button>
+            )}
             <StatsAdminButton />
             <button
               type="button"
