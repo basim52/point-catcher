@@ -11,5 +11,5 @@ export const IS_GAMEPIX: boolean = import.meta.env.VITE_TARGET === 'gamepix';
 /** Mario Party (Firebase online + Nintendo names) is never shipped to GamePix. */
 export const GAMEPIX_HIDE_MARIO: boolean = IS_GAMEPIX;
 
-/** Number of mini-games listed in the arcade hub (16 normally, 15 without the Mario card). */
-export const HUB_GAME_COUNT: number = GAMEPIX_HIDE_MARIO ? 15 : 16;
+/** Number of mini-games listed in the arcade hub (17 normally, 16 without the Mario card). */
+export const HUB_GAME_COUNT: number = GAMEPIX_HIDE_MARIO ? 16 : 17;

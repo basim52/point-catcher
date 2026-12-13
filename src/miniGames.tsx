@@ -85,6 +85,12 @@ import {
   readMarioPartyStats,
   type MarioPartyLocalStats,
 } from './marioParty/types';
+import { TerraCraftGame } from './terraCraft/TerraCraftGame';
+import { TerraCraftPreviewArt } from './terraCraft/IndexArt';
+import {
+  readTerraCraftStats,
+  type TerraCraftHubStats,
+} from './terraCraft/types';
 
 type Dir = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 type TierKey = 'intro' | 'curved' | 'woven' | 'hard' | 'master' | 'legend';
@@ -1373,6 +1379,7 @@ function HeartIcon({ filled, pulse }: { filled: boolean; pulse: boolean }) {
 }
 
 export type MiniGameId =
+  | 'terra-craft'
   | 'mario-party'
   | 'gum-shop'
   | 'fruit-slash'
@@ -1464,6 +1471,10 @@ const HUB_COPY = {
     marioPartyDesc:
       'اكتب اسمك، أضف أصدقاءك وادعهم للعب عليك مباشرة! اختر شخصيتك من 8 أبطال قبل البدء وتنافسوا في 25 ميني قيم + 5 ألعاب 3D بأسلوب ماريو!',
     marioPartyMeta: 'لعب جماعي حقيقي + تدريب ضد البوت',
+    terraCraftTag: '3D · موارد · وحوش · بناء · جزيرة التجار',
+    terraCraftTitle: 'عالم الحرفيين 3D',
+    terraCraftDesc:
+      'اجمع 19 مورداً وطوّر المعول، اصنع الأسلحة لقتال وحوش المغرب والليل، ابنِ بيتك وسريرك، واعبر الجسر إلى جزيرة التجار مع خريطة وشرح للعبة!',
     comingSoonTitle: 'ألعاب جديدة قريباً',
     comingSoonDesc: 'هذه المساحة جاهزة لإضافة المزيد من الألعاب الممتعة.',
   },
@@ -1540,6 +1551,10 @@ const HUB_COPY = {
     marioPartyDesc:
       'Set your name, add & invite real friends, choose from 8 Mario-style heroes before starting, and compete across 25 mini-games + 5 3D games!',
     marioPartyMeta: 'Real Multiplayer + Practice vs Bot',
+    terraCraftTag: '3D · Gather · Monsters · Build · Traders',
+    terraCraftTitle: 'TerraCraft 3D',
+    terraCraftDesc:
+      'Gather 19 resources, craft weapons to battle Dusk & Night monsters, build your house & bed, and cross the sea bridge to Traders Island!',
     comingSoonTitle: 'More Games Soon',
     comingSoonDesc: 'Space ready for adding new mini-games anytime.',
   },
@@ -2564,6 +2579,9 @@ export const GamesModal: React.FC<GamesModalProps> = ({
   const [marioPartyStats, setMarioPartyStats] = useState<MarioPartyLocalStats>(() =>
     readMarioPartyStats()
   );
+  const [terraCraftStats, setTerraCraftStats] = useState<TerraCraftHubStats>(() =>
+    readTerraCraftStats()
+  );
 
   useEffect(() => {
     if (initialGame) {
@@ -2624,9 +2642,20 @@ export const GamesModal: React.FC<GamesModalProps> = ({
     setGumShopStats(readGumShopHubStats());
     setFruitSlashStats(readFruitSlashStats());
     setMarioPartyStats(readMarioPartyStats());
+    setTerraCraftStats(readTerraCraftStats());
     void refreshGameVisits();
     setActiveGame(null);
   }, []);
+
+  if (activeGame === 'terra-craft') {
+    return (
+      <TerraCraftGame
+        lang={lang}
+        sfxEnabled={sfxEnabled}
+        onExit={handleExitGameToHub}
+      />
+    );
+  }
 
   if (activeGame === 'mario-party') {
     return (
@@ -2874,67 +2903,6 @@ export const GamesModal: React.FC<GamesModalProps> = ({
           </p>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-            {/* Featured Card: Mario Party Online (25 Mini-Games + Real Multiplayer) */}
-            {!GAMEPIX_HIDE_MARIO && (
-            <div className="col-span-2 lg:col-span-3 group rounded-xl sm:rounded-2xl border-2 border-amber-300/70 bg-gradient-to-br from-[#122652] via-[#0d1c3d] to-[#132245] hover:border-amber-200 transition-colors overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12">
-              <div className="md:col-span-5 aspect-[2/1] md:aspect-auto w-full border-b md:border-b-0 md:border-e border-white/10 overflow-hidden bg-[#1d4ed8]">
-                <MarioPartyPreviewArt />
-              </div>
-              <div className="md:col-span-7 p-3.5 sm:p-5 flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <h2 className="text-base sm:text-xl font-black text-amber-200 leading-snug">
-                      {ht.marioPartyTitle}
-                    </h2>
-                    <span className="font-num text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 whitespace-nowrap">
-                      {ht.marioPartyTag}
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                    {ht.marioPartyDesc}
-                  </p>
-                </div>
-                <div className="space-y-2 pt-2 border-t border-white/10">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-200 font-bold">
-                    <span>{ht.marioPartyMeta}</span>
-                    <div className="flex items-center gap-2.5 font-num">
-                      {(marioPartyStats.starsTotal > 0 || marioPartyStats.roundsPlayed > 0) && (
-                        <span className="text-emerald-300">
-                          ★ {marioPartyStats.starsTotal} · {marioPartyStats.roundsPlayed}{' '}
-                          {lang === 'ar' ? 'جولة' : 'rds'}
-                        </span>
-                      )}
-                      <span className="text-amber-300">
-                        {visitCountsReady ||
-                        (visitCounts['mini-mario-party'] ?? 0) > 0 ||
-                        (playSeconds['mini-mario-party'] ?? 0) > 0 ? (
-                          <>
-                            <span>
-                              {formatVisitLabel(visitCounts['mini-mario-party'] ?? 0, lang)}
-                            </span>
-                            <span className="text-slate-400 mx-1">·</span>
-                            <span className="text-cyan-300">
-                              {formatMinutesLabel(playSeconds['mini-mario-party'] ?? 0, lang)}
-                            </span>
-                          </>
-                        ) : (
-                          '…'
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveGame('mario-party')}
-                    className="w-full h-10 sm:h-11 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 active:scale-[0.99] text-slate-950 font-black text-sm sm:text-base transition-all cursor-pointer shadow-lg"
-                  >
-                    {ht.playBtn}
-                  </button>
-                </div>
-              </div>
-            </div>
-            )}
-
             {/* Game Card 1: Arrow Escape */}
             <div className="group rounded-xl sm:rounded-2xl border border-amber-400/30 bg-[#0d182d] hover:border-amber-300/60 transition-colors overflow-hidden shadow-xl flex flex-col">
               <div className="aspect-[2/1] w-full border-b border-white/10 overflow-hidden bg-[#071123]">
@@ -3519,6 +3487,88 @@ export const GamesModal: React.FC<GamesModalProps> = ({
                   type="button"
                   onClick={() => setActiveGame('fruit-slash')}
                   className="w-full h-9 sm:h-11 rounded-lg bg-gradient-to-b from-orange-300 to-rose-500 hover:from-orange-200 hover:to-rose-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-base transition-all cursor-pointer"
+                >
+                  {ht.playBtn}
+                </button>
+              </div>
+            </div>
+
+            {/* Game Card 16: Mario Party Online (حفلة ماريو أونلاين) */}
+            {!GAMEPIX_HIDE_MARIO && (
+            <div className="group rounded-xl sm:rounded-2xl border border-amber-300/65 bg-gradient-to-br from-[#122652] via-[#0d1c3d] to-[#132245] hover:border-amber-200 transition-colors overflow-hidden shadow-xl flex flex-col">
+              <div className="aspect-[2/1] w-full border-b border-white/10 overflow-hidden bg-[#1d4ed8]">
+                <MarioPartyPreviewArt />
+              </div>
+
+              <div className="p-2.5 sm:p-4 flex-1 flex flex-col">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 mb-1 sm:mb-1.5">
+                  <h2 className="text-xs sm:text-lg font-bold text-amber-200 leading-snug">
+                    {ht.marioPartyTitle}
+                  </h2>
+                  <span className="font-num text-[10px] sm:text-xs font-semibold text-amber-300 whitespace-nowrap">
+                    {ht.marioPartyTag}
+                  </span>
+                </div>
+
+                <p className="text-[11px] sm:text-sm text-slate-200 leading-snug sm:leading-relaxed mb-2.5 sm:mb-4 flex-1 line-clamp-2 sm:line-clamp-none">
+                  {ht.marioPartyDesc}
+                </p>
+
+                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-xs text-sky-200/80 mb-1 pt-2 sm:pt-2.5 border-t border-white/10">
+                  <span className="truncate">{ht.marioPartyMeta}</span>
+                  <span className="font-num font-bold text-emerald-300 whitespace-nowrap">
+                    ★ {marioPartyStats.starsTotal} · {marioPartyStats.roundsPlayed}{' '}
+                    {lang === 'ar' ? 'جولة' : 'rds'}
+                  </span>
+                </div>
+                {renderVisitsRow('mini-mario-party')}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveGame('mario-party')}
+                  className="w-full h-9 sm:h-11 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-base transition-all cursor-pointer"
+                >
+                  {ht.playBtn}
+                </button>
+              </div>
+            </div>
+            )}
+
+            {/* Game Card 17: TerraCraft 3D (عالم الحرفيين 3D) */}
+            <div className="group rounded-xl sm:rounded-2xl border border-emerald-400/70 bg-gradient-to-br from-[#0a1f1b] via-[#0b1929] to-[#13142d] hover:border-emerald-300 transition-colors overflow-hidden shadow-xl flex flex-col">
+              <div className="aspect-[2/1] w-full border-b border-white/10 overflow-hidden bg-[#0c2420]">
+                <TerraCraftPreviewArt />
+              </div>
+
+              <div className="p-2.5 sm:p-4 flex-1 flex flex-col">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 mb-1 sm:mb-1.5">
+                  <h2 className="text-xs sm:text-lg font-bold text-emerald-200 leading-snug">
+                    {ht.terraCraftTitle}
+                  </h2>
+                  <span className="font-num text-[10px] sm:text-xs font-semibold text-amber-300 whitespace-nowrap">
+                    {ht.terraCraftTag}
+                  </span>
+                </div>
+
+                <p className="text-[11px] sm:text-sm text-emerald-100/80 leading-snug sm:leading-relaxed mb-2.5 sm:mb-4 flex-1 line-clamp-2 sm:line-clamp-none">
+                  {ht.terraCraftDesc}
+                </p>
+
+                <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-xs text-emerald-200/80 mb-1 pt-2 sm:pt-2.5 border-t border-white/10">
+                  <span className="truncate">{ht.progressLabel}</span>
+                  <span className="font-num font-bold text-emerald-300 whitespace-nowrap">
+                    {terraCraftStats.discoveredCount}/{terraCraftStats.totalIndexCount}
+                    {' · '}
+                    {lang === 'ar' ? 'وحوش' : 'M'}{' '}
+                    {terraCraftStats.discoveredMonstersCount}/{terraCraftStats.totalMonstersCount}
+                  </span>
+                </div>
+                {renderVisitsRow('mini-terra-craft')}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveGame('terra-craft')}
+                  className="w-full h-9 sm:h-11 rounded-lg bg-gradient-to-b from-emerald-300 to-teal-500 hover:from-emerald-200 hover:to-teal-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-base transition-all cursor-pointer"
                 >
                   {ht.playBtn}
                 </button>
