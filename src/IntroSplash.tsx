@@ -266,7 +266,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
           void handleUnlockAudio();
         }
       }}
-      className={`fixed inset-0 z-[60] bg-[#050a14] text-slate-100 flex flex-col items-center justify-between px-4 py-5 sm:px-8 sm:py-7 overflow-hidden select-none transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[60] bg-[#050a14] text-slate-100 flex flex-col items-center justify-between gap-1 px-4 py-3 sm:px-8 sm:py-7 [@media(max-height:460px)]:py-2 overflow-hidden select-none transition-opacity duration-300 ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -303,10 +303,10 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
       </div>
 
       {/* Center Emblem Logo Lockup */}
-      <div className="relative z-10 flex flex-col items-center text-center my-auto max-w-md">
+      <div className="relative z-10 flex flex-col items-center text-center my-auto min-h-0 max-w-md">
         {/* Sculpted Geometric Point Catcher Crest */}
         <div
-          className={`relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center transition-all duration-700 ease-out ${
+          className={`relative w-[min(9rem,26dvh)] h-[min(9rem,26dvh)] sm:w-[min(11rem,30dvh)] sm:h-[min(11rem,30dvh)] shrink-0 flex items-center justify-center transition-all duration-700 ease-out ${
             entered ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
           }`}
         >
@@ -386,16 +386,16 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
 
         {/* Brand Wordmark */}
         <h1
-          className={`mt-5 font-bold tracking-tight text-white text-balance transition-all duration-700 delay-150 ${
+          className={`mt-3 [@media(max-height:460px)]:mt-1 font-bold tracking-tight text-white text-balance leading-tight transition-all duration-700 delay-150 ${
             entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
           }`}
-          style={{ fontSize: 'clamp(2rem, 5vw, 3.25rem)' }}
+          style={{ fontSize: 'clamp(1.4rem, min(5vw, 8dvh), 3.25rem)' }}
         >
           {t.brand}
         </h1>
 
         <p
-          className={`mt-2 text-xs sm:text-sm font-medium text-sky-300/90 transition-all duration-700 delay-300 ${
+          className={`mt-1 text-xs sm:text-sm font-medium text-sky-300/90 transition-all duration-700 delay-300 ${
             entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
           }`}
         >
@@ -404,7 +404,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
 
         {/* Primary Action / Sound Unlock */}
         <div
-          className={`mt-7 flex flex-wrap items-center justify-center gap-2.5 transition-all duration-700 delay-300 ${
+          className={`mt-4 [@media(max-height:460px)]:mt-2 flex flex-wrap items-center justify-center gap-2.5 transition-all duration-700 delay-300 ${
             entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
           }`}
         >
@@ -450,7 +450,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({
 
       {/* Bottom Controls: Upload Your Own Opening Music + Subtle Progress Line */}
       <div
-        className="relative z-10 w-full max-w-[540px] flex flex-col items-center gap-3"
+        className="relative z-10 w-full max-w-[540px] flex flex-col items-center gap-2 [@media(max-height:460px)]:gap-1"
         onClick={(e) => e.stopPropagation()}
       >
         <input
