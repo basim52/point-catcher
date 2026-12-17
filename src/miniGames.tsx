@@ -1944,7 +1944,7 @@ const ArrowEscapeGame: React.FC<ArrowEscapeGameProps> = ({
         {/* Open Tactile Curved-Arrow Arena — NO squares, NO grid boxes */}
         <div
           dir="ltr"
-          className={`relative w-full max-w-[540px] aspect-square rounded-2xl border transition-colors duration-200 bg-[radial-gradient(circle_at_50%_50%,#10213d_0%,#081224_62%,#050b16_100%)] shadow-2xl overflow-hidden ${
+          className={`pc-square-board relative aspect-square rounded-2xl border transition-colors duration-200 bg-[radial-gradient(circle_at_50%_50%,#10213d_0%,#081224_62%,#050b16_100%)] shadow-2xl overflow-hidden ${
             heartFlash ? 'border-rose-500/70' : 'border-white/10'
           }`}
         >

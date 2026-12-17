@@ -104,3 +104,48 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Short-iframe fit (see src/viewportFit.ts): #root becomes a 500px-tall
+   design stage scaled to fill the frame. Fixed-position screens anchor to
+   the stage (transform containing block), and viewport-height utilities are
+   remapped to the design height so they do not shrink twice. */
+html.pc-fit,
+html.pc-fit body {
+  height: 100%;
+  overflow: hidden;
+}
+html.pc-fit #root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+}
+html.pc-fit [class~="h-[100dvh]"],
+html.pc-fit [class~="min-h-[100dvh]"] {
+  height: 500px !important;
+  min-height: 500px !important;
+}
+html.pc-fit [class~="max-h-[84dvh]"] { max-height: 420px !important; }
+html.pc-fit [class~="max-h-[86dvh]"],
+html.pc-fit [class~="max-h-[86vh]"] { max-height: 430px !important; }
+html.pc-fit [class~="max-h-[88dvh]"],
+html.pc-fit [class~="max-h-[88vh]"] { max-height: 440px !important; }
+html.pc-fit [class~="max-h-[90dvh]"],
+html.pc-fit [class~="max-h-[90vh]"] { max-height: 450px !important; }
+html.pc-fit [class~="max-h-[85vh]"] { max-height: 425px !important; }
+html.pc-fit [class~="max-h-[65vh]"] { max-height: 325px !important; }
+html.pc-fit [class~="max-h-[44vh]"] { max-height: 220px !important; }
+
+/* Square boards must also respect the available height, not only width. */
+.pc-square-board {
+  width: min(540px, 100%, calc(100dvh - 190px));
+}
+html.pc-fit .pc-square-board {
+  width: min(540px, 100%, 310px);
+}
+.pc-square-board-sm {
+  width: min(410px, 100%, calc(100dvh - 170px));
+}
+html.pc-fit .pc-square-board-sm {
+  width: min(410px, 100%, 330px);
+}

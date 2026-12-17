@@ -802,7 +802,7 @@ export const Neon2048Game: React.FC<Neon2048GameProps> = ({
           onPointerCancel={() => {
             swipeStartRef.current = null;
           }}
-          className="relative w-full max-w-[390px] sm:max-w-[410px] aspect-square rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#0d192f] to-[#071021] p-2.5 sm:p-3 shadow-[0_0_40px_rgba(6,182,212,0.12)] touch-none overflow-hidden"
+          className="pc-square-board-sm relative aspect-square rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#0d192f] to-[#071021] p-2.5 sm:p-3 shadow-[0_0_40px_rgba(6,182,212,0.12)] touch-none overflow-hidden"
         >
           {/* Recessed 4x4 Circular Sockets */}
           <div className="w-full h-full grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5">

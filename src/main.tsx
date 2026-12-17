@@ -6,6 +6,11 @@ import './index.css';
 import { AuthGate } from './authGate/AuthGate';
 import { IS_GAMEPIX } from './gamepix/target';
 import { markLoaded, reportLoading } from './lib/gamepixSdk';
+import { installViewportFit } from './viewportFit';
+
+// Short iframes (GamePix previews, landscape phones): scale the design
+// stage to fill the frame so no screen is clipped. No-op when tall enough.
+installViewportFit();
 
 // Private dashboard lives at /stats and is not linked from the game.
 // It is lazy-loaded so the game bundle never includes Firebase.
