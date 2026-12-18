@@ -149,3 +149,62 @@ html.pc-fit .pc-square-board {
 html.pc-fit .pc-square-board-sm {
   width: min(410px, 100%, 330px);
 }
+
+/* --- GamePix third rejection (gameover clipped): hard guarantees --- */
+/* Any card centred in a full overlay can never exceed its overlay:
+   worst case it scrolls inside itself instead of being clipped. */
+html.pc-fit [class~="items-center"][class~="justify-center"] > div {
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+/* min-h pages may grow past the stage; only h-[100dvh] is pinned. */
+html.pc-fit [class~="min-h-[100dvh]"] {
+  height: auto !important;
+  min-height: 500px !important;
+}
+/* Centred scroll columns must not clip their top (2048 / Arrow Escape). */
+html.pc-fit main[class~="justify-center"][class~="overflow-y-auto"] {
+  justify-content: safe center;
+}
+/* 2048 board: leave room for header, hint and D-pad inside the stage. */
+html.pc-fit .pc-square-board-sm {
+  width: min(410px, 100%, 212px);
+}
+/* Snake / Apple boards sized from the real dvh shrink twice inside the
+   scaled stage; size them from the 500px design height instead, with
+   enough reserved space for headers and controls to fit without scroll. */
+html.pc-fit [class~="w-[min(96vw,calc((100dvh-250px)*13/8),820px)]"] {
+  width: min(96%, calc((500px - 295px) * 13 / 8), 820px) !important;
+}
+html.pc-fit [class~="w-[min(96vw,calc((100dvh-180px)*64/52),680px)]"] {
+  width: min(96%, calc((500px - 235px) * 64 / 52), 680px) !important;
+}
+/* Game Over / Victory card: compact inside short iframes so the whole
+   card, including rewarded-ad and Play Again buttons, is visible at
+   once with no scrolling, even in the worst case (boss badge, extra
+   reward lines, no-lives notice, buy-life + wait buttons stacked). */
+html.pc-fit .pc-end-card {
+  padding: 16px 20px !important;
+}
+html.pc-fit .pc-end-card h2 {
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+  margin-bottom: 4px !important;
+}
+html.pc-fit .pc-end-card [class~="grid-cols-3"] {
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  margin-top: 10px !important;
+  margin-bottom: 10px !important;
+}
+html.pc-fit .pc-end-card button {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+}
+
+html.pc-fit .pc-end-card button {
+  white-space: normal !important;
+  min-width: 0 !important;
+}

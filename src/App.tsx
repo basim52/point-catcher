@@ -11527,7 +11527,7 @@ export default function App() {
 
           {/* Start Overlay */}
           {status === 'START' && !anyModalOpen && (
-            <div className="absolute inset-0 flex items-center justify-center p-4 bg-[#060c17]/74 backdrop-blur-[3px]">
+            <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#060c17]/74 backdrop-blur-[3px]">
               <div className="w-full max-w-md rounded-xl border border-white/12 bg-[#0f1a2e]/95 p-5 sm:p-8 text-center shadow-2xl">
                 <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2.5 text-balance">
                   {t.title}
@@ -11690,7 +11690,7 @@ export default function App() {
 
           {/* Pause Overlay */}
           {status === 'PAUSED' && !anyModalOpen && (
-            <div className="absolute inset-0 flex items-center justify-center p-4 bg-[#060c17]/75 backdrop-blur-[3px]">
+            <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#060c17]/75 backdrop-blur-[3px]">
               <div className="w-full max-w-sm rounded-xl border border-white/12 bg-[#0f1a2e]/95 p-6 sm:p-7 text-center shadow-2xl">
                 <h2 className="text-2xl font-bold text-white mb-6">
                   {t.paused}
@@ -11717,9 +11717,9 @@ export default function App() {
 
           {/* Stage Clear Overlay with Coin Reward & Next Stage Button */}
           {status === 'STAGE_CLEAR' && !anyModalOpen && (
-            <div className="absolute inset-0 flex items-center justify-center p-4 bg-[#060c17]/76 backdrop-blur-[3px]">
+            <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#060c17]/76 backdrop-blur-[3px]">
               <div
-                className={`w-full max-w-md rounded-xl border bg-[#0f1a2e]/95 p-6 sm:p-8 text-center shadow-2xl ${
+                className={`pc-end-card w-full max-w-md max-h-full overflow-y-auto rounded-xl border bg-[#0f1a2e]/95 p-6 sm:p-8 text-center shadow-2xl ${
                   isMonsterMode
                     ? 'border-rose-500/50'
                     : isSpaceMode
@@ -11898,7 +11898,7 @@ export default function App() {
 
           {/* Game Over / Victory Overlay */}
           {(status === 'GAME_OVER' || status === 'VICTORY') && !anyModalOpen && (
-              <div className="absolute inset-0 flex items-center justify-center p-4 bg-[#060c17]/78 backdrop-blur-[3px]">
+              <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#060c17]/78 backdrop-blur-[3px]">
                 <div
                   className={`w-full max-w-md rounded-xl border bg-[#0f1a2e]/95 p-6 sm:p-8 text-center shadow-2xl ${
                     isMonsterMode
@@ -14752,7 +14752,7 @@ export default function App() {
 
           {/* Settings Overlay ("الإعدادات") */}
           {settingsModalOpen && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center p-4 bg-[#060c17]/82 backdrop-blur-[4px]">
+            <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#060c17]/82 backdrop-blur-[4px]">
               <div className="w-full max-w-lg max-h-[86vh] flex flex-col rounded-xl border border-white/14 bg-[#0f1a2e]/98 shadow-2xl overflow-hidden">
                 <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10 shrink-0">
                   <h2 className="text-lg sm:text-xl font-bold text-white">
